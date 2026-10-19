@@ -1,0 +1,23 @@
+# Visual Studio y .NET
+.vs/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.rsuser
+*.sln.docstates
+
+# Archivos temporales y registros
+[Tt]emp/
+[Tt]mp/
+*.log
+*.pdb
+
+# Configuracion personal del IDE
+.idea/
+_ReSharper*/
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+Desktop.ini
