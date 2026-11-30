@@ -27,22 +27,41 @@
         <div class="mb-3">
             <label asp-for="Correo" class="form-label">Correo institucional</label>
 
-    <div class="input-group">
-        <input asp-for="Correo"
-               class="form-control"
-               placeholder="Ingrese su usuario"
-               autocomplete="off" />
+            <div class="input-group">
+                <input asp-for="Correo"
+                       class="form-control"
+                       placeholder="Ingrese su usuario"
+                       autocomplete="off" />
 
-        <span class="input-group-text">@@cides.com</span>
-    </div>
+                <span class="input-group-text">@@cides.com</span>
+            </div>
 
-    <span asp-validation-for="Correo" class="text-danger"></span>
+            <span asp-validation-for="Correo" class="text-danger"></span>
         </div>
 
         <div class="mb-3">
-            <label asp-for="Password" class="form-label">Contraseña inicial</label>
-            <input asp-for="Password" type="password" class="form-control" />
+            <label asp-for="Password" class="form-label">Contraseña</label>
+
+            <div class="input-group">
+                <label asp-for="Password" class="form-label"></label>
+
+                <div class="input-group">
+                    <input asp-for="Password" class="form-control" id="Password" />
+
+                    <button class="btn btn-outline-secondary"
+                            type="button"
+                            onclick="mostrarPassword('Password', this)">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+
             <span asp-validation-for="Password" class="text-danger"></span>
+            <small class="text-muted">
+                Mínimo 8 caracteres, incluyendo letras y números.
+            </small>
         </div>
 
         <div class="mb-3">
@@ -69,4 +88,19 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        function mostrarPassword(id, boton) {
+            const campo = document.getElementById(id);
+            const icono = boton.querySelector("i");
+
+            if (campo.type === "password") {
+                campo.type = "text";
+                icono.classList.replace("bi-eye", "bi-eye-slash");
+            } else {
+                campo.type = "password";
+                icono.classList.replace("bi-eye-slash", "bi-eye");
+            }
+        }
+    </script>
 }
