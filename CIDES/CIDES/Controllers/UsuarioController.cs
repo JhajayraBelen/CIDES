@@ -90,5 +90,109 @@ namespace CIDES.Controllers
 
             return RedirectToAction(nameof(Index));
         }
+
+        // EDITAR USUARIO
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var usuario = await _context.Usuarios.FindAsync(id);
+
+            if (usuario == null)
+                return NotFound();
+
+            var modelo = new UsuarioVM
+            {
+                Nombres = usuario.Nombres,
+                Apellidos = usuario.Apellidos,
+                Correo = usuario.Correo,
+                Rol = usuario.Rol
+            };
+
+            ViewBag.IdUsuario = id;
+
+            return View(modelo);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, UsuarioVM modelo)
+        {
+            ModelState.Remove(nameof(modelo.Password));
+
+            if (!ModelState.IsValid)
+            {
+                ViewBag.IdUsuario = id;
+                return View(modelo);
+            }
+
+            var usuario = await _context.Usuarios.FindAsync(id);
+
+            if (usuario == null)
+                return NotFound();
+
+            var correo = modelo.Correo.Trim().ToLower();
+
+            if (await _context.Usuarios.AnyAsync(u =>
+                u.Correo == correo && u.IdUsuario != id))
+            {
+                ModelState.AddModelError("Correo", "Correo ya registrado.");
+                ViewBag.IdUsuario = id;
+                return View(modelo);
+            }
+
+            var rolesPermitidos = new[]
+            {
+        "Administrador", "Coordinador", "Encargado", "Ponente"
+    };
+
+            if (!rolesPermitidos.Contains(modelo.Rol))
+            {
+                ModelState.AddModelError("Rol", "Rol no válido.");
+                ViewBag.IdUsuario = id;
+                return View(modelo);
+            }
+
+            usuario.Nombres = modelo.Nombres.Trim();
+            usuario.Apellidos = modelo.Apellidos.Trim();
+            usuario.Correo = correo;
+            usuario.Rol = modelo.Rol;
+
+            await _context.SaveChangesAsync();
+
+            TempData["Mensaje"] = "Usuario actualizado correctamente.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        // ACTIVAR / DESACTIVAR
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CambiarEstado(int id)
+        {
+            var usuario = await _context.Usuarios.FindAsync(id);
+
+            if (usuario == null)
+                return NotFound();
+
+            // Evita que el administrador desactive su propia cuenta
+            var idActual = User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+            if (idActual == id.ToString())
+            {
+                TempData["Mensaje"] = "No puedes desactivar tu propia cuenta.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            usuario.Estado = !usuario.Estado;
+
+            await _context.SaveChangesAsync();
+
+            TempData["Mensaje"] = usuario.Estado
+                ? "Usuario activado."
+                : "Usuario desactivado.";
+
+            return RedirectToAction(nameof(Index));
+        }
     }
 }
