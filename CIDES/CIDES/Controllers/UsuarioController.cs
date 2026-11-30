@@ -44,7 +44,7 @@ namespace CIDES.Controllers
             if (!ModelState.IsValid)
                 return View(modelo);
 
-            var correo = modelo.Correo.Trim().ToLower();
+            var correo = modelo.Correo.Trim().ToLower() + "@cides.com";
 
             bool existe = await _context.Usuarios
                 .AnyAsync(u => u.Correo == correo);
@@ -53,6 +53,21 @@ namespace CIDES.Controllers
             {
                 ModelState.AddModelError(
                     "Correo", "Este correo ya está registrado.");
+
+                return View(modelo);
+            }
+
+
+            string nombres = modelo.Nombres.Trim();
+            string apellidos = modelo.Apellidos.Trim();
+
+            bool personaExiste = await _context.Usuarios.AnyAsync(u =>
+                u.Nombres.ToLower() == nombres.ToLower() &&
+                u.Apellidos.ToLower() == apellidos.ToLower());
+            if (personaExiste)
+            {
+                ModelState.AddModelError("Nombres",
+                    "Ya existe un usuario con estos nombres y apellidos.");
 
                 return View(modelo);
             }
@@ -104,7 +119,7 @@ namespace CIDES.Controllers
             {
                 Nombres = usuario.Nombres,
                 Apellidos = usuario.Apellidos,
-                Correo = usuario.Correo,
+                Correo = usuario.Correo.Replace("@cides.com", ""),
                 Rol = usuario.Rol
             };
 
@@ -130,7 +145,7 @@ namespace CIDES.Controllers
             if (usuario == null)
                 return NotFound();
 
-            var correo = modelo.Correo.Trim().ToLower();
+            var correo = modelo.Correo.Trim().ToLower() + "@cides.com";
 
             if (await _context.Usuarios.AnyAsync(u =>
                 u.Correo == correo && u.IdUsuario != id))
@@ -140,10 +155,31 @@ namespace CIDES.Controllers
                 return View(modelo);
             }
 
+            string nombres = modelo.Nombres.Trim();
+            string apellidos = modelo.Apellidos.Trim();
+
+            bool personaExiste = await _context.Usuarios.AnyAsync(u =>
+                u.IdUsuario != id &&
+                u.Nombres.ToLower() == nombres.ToLower() &&
+                u.Apellidos.ToLower() == apellidos.ToLower());
+
+            if (personaExiste)
+            {
+                ModelState.AddModelError("Nombres",
+                    "Ya existe otro usuario con estos nombres y apellidos.");
+
+                ViewBag.IdUsuario = id;
+                return View(modelo);
+            }
+
+
             var rolesPermitidos = new[]
             {
-        "Administrador", "Coordinador", "Encargado", "Ponente"
-    };
+                "Administrador",
+                "Coordinador",
+                "Encargado",
+                "Ponente"
+            };
 
             if (!rolesPermitidos.Contains(modelo.Rol))
             {
