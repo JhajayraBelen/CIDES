@@ -24,8 +24,17 @@
         </div>
 
         <div class="mb-3">
-            <label asp-for="Correo" class="form-label"></label>
-            <input asp-for="Correo" class="form-control" />
+            <label asp-for="Correo" class="form-label">Correo institucional</label>
+
+            <div class="input-group">
+                <input asp-for="Correo"
+                       class="form-control"
+                       placeholder="Ingrese su usuario"
+                       autocomplete="off" />
+
+                <span class="input-group-text">@@cides.com</span>
+            </div>
+
             <span asp-validation-for="Correo" class="text-danger"></span>
         </div>
 
