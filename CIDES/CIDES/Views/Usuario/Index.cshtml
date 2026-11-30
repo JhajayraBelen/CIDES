@@ -1,11 +1,18 @@
 ﻿@model IEnumerable<CIDES.Models.Usuario>
 
 @{
-    ViewData["Title"] = "Usuarios";
+    ViewData["Title"] = "Gestión de usuarios";
 }
 
 <div class="container mt-4">
-    <h2>Gestión de usuarios</h2>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Gestión de usuarios</h2>
+
+        <a asp-action="Create" class="btn btn-primary">
+            Registrar usuario
+        </a>
+    </div>
 
     @if (TempData["Mensaje"] != null)
     {
@@ -14,29 +21,59 @@
         </div>
     }
 
-    <a asp-action="Create" class="btn btn-primary mb-3">
-        Registrar usuario
-    </a>
-
     <table class="table table-bordered table-striped">
-        <thead>
+        <thead class="table-dark">
             <tr>
+                <th>ID</th>
                 <th>Nombres</th>
                 <th>Apellidos</th>
                 <th>Correo</th>
                 <th>Rol</th>
                 <th>Estado</th>
+                <th>Acciones</th>
             </tr>
         </thead>
+
         <tbody>
             @foreach (var usuario in Model)
             {
                 <tr>
+                    <td>@usuario.IdUsuario</td>
                     <td>@usuario.Nombres</td>
                     <td>@usuario.Apellidos</td>
                     <td>@usuario.Correo</td>
                     <td>@usuario.Rol</td>
-                    <td>@(usuario.Estado ? "Activo" : "Inactivo")</td>
+
+                    <td>
+                        @if (usuario.Estado)
+                        {
+                            <span class="badge bg-success">Activo</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Inactivo</span>
+                        }
+                    </td>
+
+                    <td>
+                        <a asp-action="Edit"
+                           asp-route-id="@usuario.IdUsuario"
+                           class="btn btn-warning btn-sm">
+                            Editar
+                        </a>
+
+                        <form asp-action="CambiarEstado"
+                              asp-route-id="@usuario.IdUsuario"
+                              method="post"
+                              class="d-inline">
+
+                            <button type="submit"
+                                    class="btn @(usuario.Estado ? "btn-danger" : "btn-success") btn-sm">
+                                @(usuario.Estado ? "Desactivar" : "Activar")
+                            </button>
+
+                        </form>
+                    </td>
                 </tr>
             }
         </tbody>
