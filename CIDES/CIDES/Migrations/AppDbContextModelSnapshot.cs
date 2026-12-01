@@ -21,6 +21,40 @@ namespace CIDES.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("CIDES.Models.GradoSeccion", b =>
+                {
+                    b.Property<int>("IdGradoSeccion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdGradoSeccion"));
+
+                    b.Property<bool>("Estado")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Grado")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("IdInstitucion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Seccion")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("IdGradoSeccion");
+
+                    b.HasIndex("IdInstitucion");
+
+                    b.HasIndex("Grado", "Seccion", "IdInstitucion")
+                        .IsUnique();
+
+                    b.ToTable("GradosSecciones");
+                });
+
             modelBuilder.Entity("CIDES.Models.Institucion", b =>
                 {
                     b.Property<int>("IdInstitucion")
@@ -101,6 +135,17 @@ namespace CIDES.Migrations
                         .IsUnique();
 
                     b.ToTable("Usuarios");
+                });
+
+            modelBuilder.Entity("CIDES.Models.GradoSeccion", b =>
+                {
+                    b.HasOne("CIDES.Models.Institucion", "Institucion")
+                        .WithMany()
+                        .HasForeignKey("IdInstitucion")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Institucion");
                 });
 #pragma warning restore 612, 618
         }

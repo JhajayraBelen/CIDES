@@ -46,18 +46,18 @@
                     <td>
                         <a asp-action="Edit"
                            asp-route-id="@institucion.IdInstitucion"
-                           class="btn btn-warning btn-sm"
-                           title="Editar">
-                            <i class="bi bi-pencil"></i>
+                           class="btn btn-warning btn-sm">
+                            Editar
                         </a>
 
                         <form asp-action="CambiarEstado"
                               asp-route-id="@institucion.IdInstitucion"
-                              method="post" class="d-inline">
+                              method="post"
+                              class="d-inline">
+
                             <button type="submit"
-                                    class="btn btn-secondary btn-sm"
-                                    title="Cambiar estado">
-                                <i class="bi bi-toggle-on"></i>
+                                    class="btn @(institucion.Estado ? "btn-danger" : "btn-success") btn-sm">
+                                @(institucion.Estado ? "Desactivar" : "Activar")
                             </button>
                         </form>
                     </td>
