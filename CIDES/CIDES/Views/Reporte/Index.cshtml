@@ -1,0 +1,63 @@
+﻿@{
+    ViewData["Title"] = "Reportes";
+}
+
+<div class="container mt-4">
+
+    <h2>Gestión de reportes</h2>
+    <p class="text-muted">
+        Consulta y descarga los reportes del sistema.
+    </p>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <h5>Reporte de alumnos</h5>
+            <a asp-action="ExcelAlumnos"
+               class="btn btn-success me-2">
+                Descargar Excel
+            </a>
+            <a asp-action="PdfAlumnos"
+               class="btn btn-danger">
+                Descargar PDF
+            </a>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <h5>Reporte de horarios</h5>
+            <a asp-action="ExcelHorarios"
+               class="btn btn-success me-2">
+                Descargar Excel
+            </a>
+            <a asp-action="PdfHorarios"
+               class="btn btn-danger">
+                Descargar PDF
+            </a>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <h5>Reporte de asistencias</h5>
+            <a asp-action="ExcelAsistencias"
+               class="btn btn-success me-2">
+                Descargar Excel
+            </a>
+            <a asp-action="PdfAsistencias"
+               class="btn btn-danger">
+                Descargar PDF
+            </a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <h5>Horas cumplidas</h5>
+            <a asp-action="Horas" class="btn btn-primary">
+                Consultar horas
+            </a>
+        </div>
+    </div>
+
+</div>

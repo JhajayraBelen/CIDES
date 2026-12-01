@@ -1,0 +1,65 @@
+﻿@model CIDES.ViewModels.AsignacionVM
+
+@{
+    ViewData["Title"] = "Nueva asignación";
+}
+
+<div class="container mt-4">
+    <h2>Nueva asignación</h2>
+
+    <form asp-action="Create" method="post">
+
+        <div asp-validation-summary="All" class="text-danger"></div>
+
+        <div class="mb-3">
+            <label asp-for="IdVoluntario" class="form-label">
+                Voluntario
+            </label>
+            <select asp-for="IdVoluntario"
+                    asp-items="ViewBag.Voluntarios"
+                    class="form-select">
+                <option value="0">Seleccione un voluntario</option>
+            </select>
+            <span asp-validation-for="IdVoluntario"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="IdInstitucion" class="form-label">
+                Institución
+            </label>
+            <select asp-for="IdInstitucion"
+                    asp-items="ViewBag.Instituciones"
+                    class="form-select">
+                <option value="0">Seleccione una institución</option>
+            </select>
+            <span asp-validation-for="IdInstitucion"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="IdGradoSeccion" class="form-label">
+                Grado y sección
+            </label>
+            <select asp-for="IdGradoSeccion"
+                    asp-items="ViewBag.Secciones"
+                    class="form-select">
+                <option value="">No aplica (Encargado)</option>
+            </select>
+            <span asp-validation-for="IdGradoSeccion"
+                  class="text-danger"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Guardar asignación
+        </button>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Cancelar
+        </a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

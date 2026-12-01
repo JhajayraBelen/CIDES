@@ -1,0 +1,119 @@
+﻿@model IEnumerable<CIDES.Models.CartaPresentacion>
+
+@{
+    ViewData["Title"] = "Seguimiento de cartas";
+}
+
+<div class="container mt-4">
+
+    <h2>Seguimiento de cartas de presentación</h2>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Mensaje"]
+        </div>
+    }
+
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>Voluntario</th>
+                <th>Institución</th>
+                <th>Generación</th>
+                <th>Envío</th>
+                <th>Recepción</th>
+                <th>Estado</th>
+                <th>Actualizar</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="7" class="text-center">
+                        No hay cartas generadas.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td>
+                            @c.Asignacion?.Voluntario?.Apellidos,
+                            @c.Asignacion?.Voluntario?.Nombres
+                        </td>
+
+                        <td>
+                            @c.Asignacion?.Institucion?.Nombre
+                        </td>
+
+                        <td>
+                            @c.FechaGeneracion.ToString("dd/MM/yyyy")
+                        </td>
+
+                        <td>
+                            @(c.FechaEnvio?.ToString("dd/MM/yyyy") ?? "Pendiente")
+                        </td>
+
+                        <td>
+                            @(c.FechaRecepcion?.ToString("dd/MM/yyyy") ?? "Pendiente")
+                        </td>
+
+                        <td>
+                            @if (c.Estado == "Generada")
+                            {
+                                <span class="badge bg-secondary">Generada</span>
+                            }
+                            else if (c.Estado == "Enviada")
+                            {
+                                <span class="badge bg-warning text-dark">Enviada</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">Recibida</span>
+                            }
+                        </td>
+
+                        <td>
+                            <form asp-action="ActualizarEstado"
+                                  method="post">
+
+                                <input type="hidden"
+                                       name="id"
+                                       value="@c.IdCarta" />
+
+                                <select name="estado"
+                                        class="form-select form-select-sm mb-2">
+
+                                    <option value="Generada"
+                                            selected="@(c.Estado == "Generada")">
+                                        Generada
+                                    </option>
+
+                                    <option value="Enviada"
+                                            selected="@(c.Estado == "Enviada")">
+                                        Enviada
+                                    </option>
+
+                                    <option value="Recibida"
+                                            selected="@(c.Estado == "Recibida")">
+                                        Recibida
+                                    </option>
+                                </select>
+
+                                <button type="submit"
+                                        class="btn btn-primary btn-sm">
+                                    Actualizar
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

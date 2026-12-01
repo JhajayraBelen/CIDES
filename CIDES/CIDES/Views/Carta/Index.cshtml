@@ -1,0 +1,75 @@
+﻿@model IEnumerable<CIDES.Models.AsignacionVoluntario>
+
+@{
+    ViewData["Title"] = "Cartas de presentación";
+}
+
+<div class="container mt-4">
+    <h2>Cartas de presentación</h2>
+
+    <p class="text-muted">
+        Seleccione una asignación para generar su carta de presentación en PDF.
+    </p>
+
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>Voluntario</th>
+                <th>DNI</th>
+                <th>Rol</th>
+                <th>Institución</th>
+                <th>Grado y sección</th>
+                <th>Acción</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="6" class="text-center">
+                        No hay asignaciones activas disponibles.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var a in Model)
+                {
+                    <tr>
+                        <td>
+                            @a.Voluntario?.Apellidos,
+                            @a.Voluntario?.Nombres
+                        </td>
+
+                        <td>@a.Voluntario?.DNI</td>
+
+                        <td>@a.Voluntario?.Rol</td>
+
+                        <td>@a.Institucion?.Nombre</td>
+
+                        <td>
+                            @if (a.GradoSeccion != null)
+                            {
+                                @($"{a.GradoSeccion.Grado} - {a.GradoSeccion.Seccion}")
+                            }
+                            else
+                            {
+                                <span>No aplica</span>
+                            }
+                        </td>
+
+                        <td>
+                            <a asp-action="Generar"
+                               asp-route-id="@a.IdAsignacion"
+                               class="btn btn-danger btn-sm"
+                               target="_blank">
+                                Generar PDF
+                            </a>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

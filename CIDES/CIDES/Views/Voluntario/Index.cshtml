@@ -1,0 +1,71 @@
+﻿@model IEnumerable<CIDES.Models.Voluntario>
+
+@{
+    ViewData["Title"] = "Gestión de voluntarios";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Gestión de voluntarios</h2>
+
+        <a asp-action="Create" class="btn btn-primary">
+            Registrar voluntario
+        </a>
+    </div>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Mensaje"]
+        </div>
+    }
+
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>DNI</th>
+                <th>Nombres</th>
+                <th>Apellidos</th>
+                <th>Rol</th>
+                <th>Teléfono</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var voluntario in Model)
+            {
+                <tr>
+                    <td>@voluntario.DNI</td>
+                    <td>@voluntario.Nombres</td>
+                    <td>@voluntario.Apellidos</td>
+                    <td>@voluntario.Rol</td>
+                    <td>@voluntario.Telefono</td>
+                    <td>
+                        <span class="badge @(voluntario.Estado ? "bg-success" : "bg-secondary")">
+                            @(voluntario.Estado ? "Activo" : "Inactivo")
+                        </span>
+                    </td>
+                    <td>
+                        <a asp-action="Edit"
+                           asp-route-id="@voluntario.IdVoluntario"
+                           class="btn btn-warning btn-sm">
+                            Editar
+                        </a>
+
+                        <form asp-action="CambiarEstado"
+                              asp-route-id="@voluntario.IdVoluntario"
+                              method="post"
+                              class="d-inline">
+                            <button type="submit"
+                                    class="btn @(voluntario.Estado ? "btn-danger" : "btn-success") btn-sm">
+                                @(voluntario.Estado ? "Desactivar" : "Activar")
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

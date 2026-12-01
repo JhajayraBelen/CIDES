@@ -1,0 +1,71 @@
+﻿@model CIDES.ViewModels.ImportarAlumnosVM
+
+@{
+    ViewData["Title"] = "Importar alumnos";
+}
+
+<div class="container mt-4">
+    <h2>Importar alumnos desde Excel</h2>
+
+    <form asp-action="Importar"
+          method="post"
+          enctype="multipart/form-data">
+
+        <div asp-validation-summary="ModelOnly"
+             class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="IdGradoSeccion" class="form-label">
+                Grado y sección
+            </label>
+
+            <select asp-for="IdGradoSeccion"
+                    asp-items="ViewBag.GradosSecciones"
+                    class="form-select">
+                <option value="">Seleccione grado y sección</option>
+            </select>
+
+            <span asp-validation-for="IdGradoSeccion"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Archivo" class="form-label">
+                Archivo Excel
+            </label>
+
+            <input asp-for="Archivo"
+                   type="file"
+                   class="form-control"
+                   accept=".xlsx" />
+
+            <span asp-validation-for="Archivo"
+                  class="text-danger"></span>
+        </div>
+
+        @if (ViewBag.Errores != null)
+        {
+            <div class="alert alert-danger">
+                <strong>Se encontraron errores:</strong>
+                <ul>
+                    @foreach (var error in ViewBag.Errores)
+                    {
+                        <li>@error</li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <button type="submit" class="btn btn-primary">
+            Importar alumnos
+        </button>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Cancelar
+        </a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

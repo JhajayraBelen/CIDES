@@ -1,0 +1,89 @@
+﻿@model IEnumerable<CIDES.Models.Horario>
+
+@{
+    ViewData["Title"] = "Gestión de horarios";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Gestión de horarios</h2>
+
+        <a asp-action="Create" class="btn btn-primary">
+            Nuevo horario
+        </a>
+    </div>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Mensaje"]
+        </div>
+    }
+
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>Voluntario</th>
+                <th>Institución</th>
+                <th>Grado y sección</th>
+                <th>Día</th>
+                <th>Hora de inicio</th>
+                <th>Hora de fin</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="7" class="text-center">
+                        No hay horarios registrados.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var h in Model)
+                {
+                    <tr>
+                        <td>
+                            @h.Asignacion?.Voluntario?.Apellidos,
+                            @h.Asignacion?.Voluntario?.Nombres
+                        </td>
+
+                        <td>@h.Asignacion?.Institucion?.Nombre</td>
+
+                        <td>
+                            @if (h.Asignacion?.GradoSeccion != null)
+                            {
+                                @($"{h.Asignacion.GradoSeccion.Grado} - {h.Asignacion.GradoSeccion.Seccion}")
+                            }
+                            else
+                            {
+                                <span>No aplica</span>
+                            }
+                        </td>
+
+                        <td>@h.DiaSemana</td>
+                        <td>@h.HoraInicio.ToString(@"hh\:mm")</td>
+                        <td>@h.HoraFin.ToString(@"hh\:mm")</td>
+
+                        <td>
+                            <form asp-action="CambiarEstado"
+                                  asp-route-id="@h.IdHorario"
+                                  method="post"
+                                  onsubmit="return confirm('¿Desea desactivar este horario?');">
+
+                                <button type="submit"
+                                        class="btn btn-danger btn-sm">
+                                    Desactivar
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
