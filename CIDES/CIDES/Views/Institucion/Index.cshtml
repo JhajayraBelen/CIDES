@@ -1,0 +1,68 @@
+﻿@model IEnumerable<CIDES.Models.Institucion>
+
+@{
+    ViewData["Title"] = "Instituciones";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between mb-3">
+        <h2>Instituciones</h2>
+        <a asp-action="Create" class="btn btn-primary">
+            Registrar institución
+        </a>
+    </div>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success">@TempData["Mensaje"]</div>
+    }
+
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Dirección</th>
+                <th>Director</th>
+                <th>Teléfono</th>
+                <th>Correo</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var institucion in Model)
+            {
+                <tr>
+                    <td>@institucion.IdInstitucion</td>
+                    <td>@institucion.Nombre</td>
+                    <td>@institucion.Direccion</td>
+                    <td>@institucion.Director</td>
+                    <td>@institucion.Telefono</td>
+                    <td>@institucion.Correo</td>
+                    <td>
+                        @(institucion.Estado ? "Activo" : "Inactivo")
+                    </td>
+                    <td>
+                        <a asp-action="Edit"
+                           asp-route-id="@institucion.IdInstitucion"
+                           class="btn btn-warning btn-sm"
+                           title="Editar">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+
+                        <form asp-action="CambiarEstado"
+                              asp-route-id="@institucion.IdInstitucion"
+                              method="post" class="d-inline">
+                            <button type="submit"
+                                    class="btn btn-secondary btn-sm"
+                                    title="Cambiar estado">
+                                <i class="bi bi-toggle-on"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
