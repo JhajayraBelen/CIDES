@@ -12,6 +12,7 @@ namespace CIDES.Data
 
         public DbSet<Usuario> Usuarios { get; set; }
         public DbSet<Institucion> Instituciones { get; set; }
+        public DbSet<GradoSeccion> GradosSecciones { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -30,6 +31,29 @@ namespace CIDES.Data
                 entity.Property(u => u.PasswordHash).IsRequired();
                 entity.Property(u => u.Rol).IsRequired();
                 entity.Property(u => u.Estado).HasDefaultValue(true);
+            });
+            modelBuilder.Entity<GradoSeccion>(entity =>
+            {
+                entity.HasKey(g => g.IdGradoSeccion);
+
+                entity.Property(g => g.Grado)
+                      .IsRequired();
+
+                entity.Property(g => g.Seccion)
+                      .IsRequired();
+
+                entity.Property(g => g.Estado)
+                      .HasDefaultValue(true);
+
+                // Evitar grados y secciones duplicados en una institución
+                entity.HasIndex(g => new { g.Grado, g.Seccion, g.IdInstitucion })
+                      .IsUnique();
+
+                // Relación con Institucion
+                entity.HasOne(g => g.Institucion)
+                      .WithMany()
+                      .HasForeignKey(g => g.IdInstitucion)
+                      .OnDelete(DeleteBehavior.Restrict);
             });
         }
     }
