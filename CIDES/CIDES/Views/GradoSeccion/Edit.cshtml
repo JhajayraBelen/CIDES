@@ -1,0 +1,42 @@
+﻿@model CIDES.ViewModels.GradoSeccionVM
+
+@{
+    ViewData["Title"] = "Editar grado y sección";
+}
+
+<div class="container mt-4">
+    <h2>Editar grado y sección</h2>
+
+    <form asp-action="Edit" asp-route-id="@ViewBag.IdGradoSeccion" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="mb-3">
+            <label asp-for="IdInstitucion" class="form-label">Institución</label>
+            <select asp-for="IdInstitucion" asp-items="ViewBag.Instituciones" class="form-select">
+                <option value="">Seleccione una institución</option>
+            </select>
+            <span asp-validation-for="IdInstitucion" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Grado" class="form-label">Grado</label>
+            <select asp-for="Grado" asp-items="ViewBag.Grados" class="form-select">
+                <option value="">Seleccione un grado</option>
+            </select>
+            <span asp-validation-for="Grado" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Seccion" class="form-label">Sección</label>
+            <input asp-for="Seccion" class="form-control" maxlength="10" />
+            <span asp-validation-for="Seccion" class="text-danger"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
