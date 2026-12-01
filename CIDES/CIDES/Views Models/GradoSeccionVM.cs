@@ -18,5 +18,10 @@ namespace CIDES.ViewModels
 
         [Required(ErrorMessage = "Seleccione una institución.")]
         public int IdInstitucion { get; set; }
+
+        /// <summary>Texto de una sección. Ej.: "1° A".</summary>
+        public static string Texto(CIDES.Models.GradoSeccion? g) =>
+            g == null ? "—" : $"{g.Grado} {g.Seccion}";
     }
+
 }

@@ -1,411 +1,387 @@
 ﻿using CIDES.Data;
 using CIDES.Models;
+using CIDES.Services;
 using CIDES.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using ClosedXML.Excel;
-using QuestPDF.Fluent;
-using QuestPDF.Helpers;
-using QuestPDF.Infrastructure;
 
 namespace CIDES.Controllers
 {
+    /// <summary>
+    /// RF13 Generar reportes de asistencia, horarios y listas de alumnos en Excel y PDF.
+    /// El formato se resuelve con el patrón Strategy (IExportadorReporte).
+    /// </summary>
     [Authorize(Roles = "Administrador,Coordinador")]
     public class ReporteController : Controller
     {
         private readonly AppDbContext _context;
+        private readonly IEnumerable<IExportadorReporte> _exportadores;
 
-        public ReporteController(AppDbContext context)
+        public ReporteController(AppDbContext context, IEnumerable<IExportadorReporte> exportadores)
         {
             _context = context;
-        }
-        public IActionResult Index()
-        {
-            return View();
+            _exportadores = exportadores;
         }
 
-        public async Task<IActionResult> Horas()
-        {
-            var voluntarios = await _context.Voluntarios
-                .Where(v => v.Estado)
-                .OrderBy(v => v.Apellidos)
-                .ToListAsync();
+        // ===================== Pantalla de reportes =====================
 
-            var asistencias = await _context.Asistencias
-                .Where(a =>
-                    a.Estado &&
-                    a.HoraEntrada.HasValue &&
-                    a.HoraSalida.HasValue)
-                .Include(a => a.Horario!)
-                    .ThenInclude(h => h.Asignacion!)
-                        .ThenInclude(asig => asig.Voluntario)
+        public async Task<IActionResult> Index([FromQuery] FiltroReporte filtro)
+        {
+            return View(await ConstruirVistaAsync(filtro, mostrarHoras: false));
+        }
+
+        /// <summary>RF12: horas cumplidas por voluntario.</summary>
+        public async Task<IActionResult> Horas([FromQuery] FiltroReporte filtro)
+        {
+            return View("Index", await ConstruirVistaAsync(filtro, mostrarHoras: true));
+        }
+
+        // ===================== Exportación genérica =====================
+
+        public async Task<IActionResult> Exportar(string tipo, string formato, [FromQuery] FiltroReporte filtro)
+        {
+            if (filtro.Desde.HasValue && filtro.Hasta.HasValue && filtro.Hasta < filtro.Desde)
+            {
+                TempData["Error"] = "La fecha final no puede ser anterior a la fecha inicial.";
+                return RedirectToAction(nameof(Index), RutaFiltro(filtro));
+            }
+
+            var exportador = _exportadores.FirstOrDefault(e =>
+                string.Equals(e.Formato, formato, StringComparison.OrdinalIgnoreCase));
+
+            if (exportador == null)
+                return BadRequest("Formato no soportado.");
+
+            ReporteTabla? tabla = tipo?.ToLower() switch
+            {
+                "alumnos" => await TablaAlumnosAsync(filtro),
+                "horarios" => await TablaHorariosAsync(filtro),
+                "asistencias" => await TablaAsistenciasAsync(filtro),
+                "horas" => TablaHoras(await CalcularHorasAsync(filtro), filtro),
+                _ => null
+            };
+
+            if (tabla == null)
+                return BadRequest("Tipo de reporte no soportado.");
+
+            // RF13 – flujo alternativo: sin datos en el rango seleccionado
+            if (!tabla.Filas.Any())
+            {
+                TempData["Aviso"] = $"No se encontraron registros para el reporte de {tipo} con los filtros seleccionados.";
+                return RedirectToAction(nameof(Index), RutaFiltro(filtro));
+            }
+
+            var archivo = exportador.Exportar(tabla);
+            var nombre = $"{tabla.NombreArchivo}_{DateTime.Now:yyyyMMdd}{exportador.Extension}";
+
+            return File(archivo, exportador.ContentType, nombre);
+        }
+
+        // Enlaces directos usados desde otras pantallas
+        public Task<IActionResult> ExcelAlumnos([FromQuery] FiltroReporte f) => Exportar("alumnos", "excel", f);
+        public Task<IActionResult> PdfAlumnos([FromQuery] FiltroReporte f) => Exportar("alumnos", "pdf", f);
+        public Task<IActionResult> ExcelHorarios([FromQuery] FiltroReporte f) => Exportar("horarios", "excel", f);
+        public Task<IActionResult> PdfHorarios([FromQuery] FiltroReporte f) => Exportar("horarios", "pdf", f);
+        public Task<IActionResult> ExcelAsistencias([FromQuery] FiltroReporte f) => Exportar("asistencias", "excel", f);
+        public Task<IActionResult> PdfAsistencias([FromQuery] FiltroReporte f) => Exportar("asistencias", "pdf", f);
+
+        // ===================== Construcción de tablas =====================
+
+        private async Task<ReporteTabla> TablaAlumnosAsync(FiltroReporte f)
+        {
+            var consulta = _context.Alumnos
+                .Include(a => a.GradoSeccion!).ThenInclude(g => g.Institucion)
+                .Where(a => a.Estado);
+
+            if (f.IdGradoSeccion.HasValue)
+                consulta = consulta.Where(a => a.IdGradoSeccion == f.IdGradoSeccion);
+            if (f.IdInstitucion.HasValue)
+                consulta = consulta.Where(a => a.GradoSeccion!.IdInstitucion == f.IdInstitucion);
+
+            var alumnos = await consulta.ToListAsync();
+
+            alumnos = alumnos
+                .OrderBy(a => a.GradoSeccion?.Institucion?.Nombre)
+                .ThenBy(a => a.GradoSeccion?.Grado)
+                .ThenBy(a => a.GradoSeccion?.Seccion)
+                .ThenBy(a => a.Apellidos)
+                .ThenBy(a => a.Nombres)
+                .ToList();
+
+            var seccion = f.IdGradoSeccion.HasValue ? alumnos.FirstOrDefault()?.GradoSeccion : null;
+
+            return new ReporteTabla
+            {
+                Titulo = seccion != null ? $"Lista de alumnos {GradoSeccionVM.Texto(seccion)}" : "Lista de alumnos",
+                Subtitulo = seccion != null
+                    ? seccion.Institucion?.Nombre ?? ""
+                    : await DescribirFiltroAsync(f, usaFechas: false),
+                NombreArchivo = seccion != null
+                    ? $"Alumnos_{seccion.Grado}{seccion.Seccion}".Replace("°", "")
+                    : "Reporte_Alumnos",
+                Columnas = new[] { "DNI", "Apellidos", "Nombres", "Grado", "Sección", "Institución" },
+                Filas = alumnos.Select(a => new[]
+                {
+                    a.DNI, a.Apellidos, a.Nombres,
+                    a.GradoSeccion?.Grado ?? "", a.GradoSeccion?.Seccion ?? "",
+                    a.GradoSeccion?.Institucion?.Nombre ?? ""
+                }).ToList()
+            };
+        }
+
+        private async Task<ReporteTabla> TablaHorariosAsync(FiltroReporte f)
+        {
+            var consulta = _context.Horarios
+                .Include(h => h.Asignacion!).ThenInclude(a => a.Voluntario)
+                .Include(h => h.Asignacion!).ThenInclude(a => a.Institucion)
+                .Include(h => h.Asignacion!).ThenInclude(a => a.GradoSeccion)
+                .Where(h => h.Estado && h.Asignacion!.Estado && h.Asignacion.Voluntario!.Estado);
+
+            if (f.IdInstitucion.HasValue)
+                consulta = consulta.Where(h => h.Asignacion!.IdInstitucion == f.IdInstitucion);
+            if (f.IdVoluntario.HasValue)
+                consulta = consulta.Where(h => h.Asignacion!.IdVoluntario == f.IdVoluntario);
+
+            var horarios = (await consulta.ToListAsync())
+                .OrderBy(h => h.Asignacion!.Institucion!.Nombre)
+                .ThenBy(h => HorarioVM.OrdenDia(h.DiaSemana))
+                .ThenBy(h => h.HoraInicio)
+                .ToList();
+
+            return new ReporteTabla
+            {
+                Titulo = "Horario de voluntarios",
+                Subtitulo = await DescribirFiltroAsync(f, usaFechas: false),
+                NombreArchivo = "Reporte_Horarios",
+                Columnas = new[] { "Institución", "Día", "Inicio", "Fin", "Voluntario", "DNI", "Rol", "Sección" },
+                Filas = horarios.Select(h =>
+                {
+                    var v = h.Asignacion!.Voluntario!;
+                    return new[]
+                    {
+                        h.Asignacion.Institucion?.Nombre ?? "", h.DiaSemana,
+                        HorarioVM.Hora(h.HoraInicio), HorarioVM.Hora(h.HoraFin),
+                        $"{v.Apellidos}, {v.Nombres}", v.DNI, v.Rol,
+                        h.Asignacion.GradoSeccion != null ? GradoSeccionVM.Texto(h.Asignacion.GradoSeccion) : "—"
+                    };
+                }).ToList()
+            };
+        }
+
+        private async Task<ReporteTabla> TablaAsistenciasAsync(FiltroReporte f)
+        {
+            var sesiones = await SesionesAsync(f);
+
+            return new ReporteTabla
+            {
+                Titulo = "Reporte de asistencia",
+                Subtitulo = await DescribirFiltroAsync(f, usaFechas: true),
+                NombreArchivo = "Reporte_Asistencias",
+                Columnas = new[] { "Fecha", "Voluntario", "DNI", "Institución", "Sección", "Horario", "Entrada", "Salida", "Estado", "Horas" },
+                Filas = sesiones
+                    .OrderBy(s => s.Fecha)
+                    .ThenBy(s => s.Horario.HoraInicio)
+                    .Select(s =>
+                    {
+                        var a = s.Horario.Asignacion!;
+                        return new[]
+                        {
+                            s.Fecha.ToString("dd/MM/yyyy"),
+                            $"{a.Voluntario!.Apellidos}, {a.Voluntario.Nombres}",
+                            a.Voluntario.DNI,
+                            a.Institucion?.Nombre ?? "",
+                            a.GradoSeccion != null ? GradoSeccionVM.Texto(a.GradoSeccion) : "—",
+                            HorarioVM.Rango(s.Horario.HoraInicio, s.Horario.HoraFin),
+                            s.Registro?.HoraEntrada?.ToString("HH:mm") ?? "—",
+                            s.Registro?.HoraSalida?.ToString("HH:mm") ?? "—",
+                            s.Estado == EstadoSesion.EnCurso ? "Pendiente de cierre" : SesionProgramada.TextoEstado(s.Estado),
+                            s.Horas > 0 ? s.Horas.ToString("0.00") : "0"
+                        };
+                    }).ToList()
+            };
+        }
+
+        private static ReporteTabla TablaHoras(List<HorasVoluntarioVM> horas, FiltroReporte f) => new()
+        {
+            Titulo = "Horas cumplidas por voluntario",
+            Subtitulo = f.Desde.HasValue || f.Hasta.HasValue
+                ? $"Del {f.Desde:dd/MM/yyyy} al {f.Hasta:dd/MM/yyyy}"
+                : "Todos los registros",
+            NombreArchivo = "Reporte_Horas",
+            Columnas = new[] { "Voluntario", "DNI", "Rol", "Institución", "Sesiones completas", "Pendientes de cierre", "Justificadas", "Faltas", "Horas" },
+            Filas = horas
+                .Where(h => h.TotalAsistencias + h.PendientesCierre + h.Justificadas + h.Faltas > 0)
+                .Select(h => new[]
+                {
+                    $"{h.Apellidos}, {h.Nombres}", h.DNI, h.Rol, h.Institucion,
+                    h.TotalAsistencias.ToString(), h.PendientesCierre.ToString(),
+                    h.Justificadas.ToString(), h.Faltas.ToString(), h.TotalHoras.ToString("0.00")
+                }).ToList()
+        };
+
+        // ===================== Cálculos =====================
+
+        /// <summary>
+        /// Sesiones dentro del filtro. Con fecha inicial se incluyen también las sesiones
+        /// sin registro (faltas); sin ella, solo los registros guardados.
+        /// </summary>
+        private async Task<List<SesionProgramada>> SesionesAsync(FiltroReporte f)
+        {
+            var consultaHorarios = _context.Horarios
+                .Include(h => h.Asignacion!).ThenInclude(a => a.Voluntario)
+                .Include(h => h.Asignacion!).ThenInclude(a => a.Institucion)
+                .Include(h => h.Asignacion!).ThenInclude(a => a.GradoSeccion)
+                .AsQueryable();
+
+            if (f.IdInstitucion.HasValue)
+                consultaHorarios = consultaHorarios.Where(h => h.Asignacion!.IdInstitucion == f.IdInstitucion);
+            if (f.IdVoluntario.HasValue)
+                consultaHorarios = consultaHorarios.Where(h => h.Asignacion!.IdVoluntario == f.IdVoluntario);
+
+            var horarios = await consultaHorarios.ToListAsync();
+            var ids = horarios.Select(h => h.IdHorario).ToList();
+
+            var consultaAsistencias = _context.Asistencias
+                .Where(a => a.Estado && ids.Contains(a.IdHorario));
+
+            if (f.Desde.HasValue)
+                consultaAsistencias = consultaAsistencias.Where(a => a.Fecha >= f.Desde.Value.Date);
+            if (f.Hasta.HasValue)
+                consultaAsistencias = consultaAsistencias.Where(a => a.Fecha <= f.Hasta.Value.Date);
+
+            var asistencias = await consultaAsistencias.ToListAsync();
+            var ahora = DateTime.Now;
+
+            if (f.Desde.HasValue)
+            {
+                var hasta = (f.Hasta ?? DateTime.Today).Date;
+                if (hasta > DateTime.Today) hasta = DateTime.Today;
+
+                var activos = horarios.Where(h =>
+                    h.Estado && h.Asignacion!.Estado && h.Asignacion.Voluntario!.Estado);
+
+                var sesiones = SesionProgramada.Calcular(activos, asistencias, f.Desde.Value.Date, hasta, ahora);
+
+                // Registros de horarios que ya no están activos también cuentan
+                var cubiertos = sesiones.Select(s => (s.Horario.IdHorario, s.Fecha)).ToHashSet();
+                foreach (var a in asistencias.Where(a => !cubiertos.Contains((a.IdHorario, a.Fecha.Date))))
+                {
+                    var h = horarios.First(x => x.IdHorario == a.IdHorario);
+                    sesiones.Add(new SesionProgramada
+                    {
+                        Horario = h,
+                        Fecha = a.Fecha.Date,
+                        Registro = a,
+                        Estado = SesionProgramada.EstadoDe(h, a.Fecha.Date, a, ahora)
+                    });
+                }
+
+                return sesiones;
+            }
+
+            return asistencias.Select(a =>
+            {
+                var h = horarios.First(x => x.IdHorario == a.IdHorario);
+                return new SesionProgramada
+                {
+                    Horario = h,
+                    Fecha = a.Fecha.Date,
+                    Registro = a,
+                    Estado = SesionProgramada.EstadoDe(h, a.Fecha.Date, a, ahora)
+                };
+            }).ToList();
+        }
+
+        /// <summary>RF12: acumula las horas cumplidas de cada voluntario.</summary>
+        private async Task<List<HorasVoluntarioVM>> CalcularHorasAsync(FiltroReporte f)
+        {
+            var sesiones = await SesionesAsync(f);
+
+            var consulta = _context.Voluntarios.Where(v => v.Estado && v.Rol != "Encargado");
+            if (f.IdVoluntario.HasValue)
+                consulta = consulta.Where(v => v.IdVoluntario == f.IdVoluntario);
+
+            var voluntarios = await consulta
+                .OrderBy(v => v.Apellidos).ThenBy(v => v.Nombres)
                 .ToListAsync();
 
             var resultado = voluntarios.Select(v =>
             {
-                var registros = asistencias
-                    .Where(a =>
-                        a.Horario!.Asignacion!.IdVoluntario == v.IdVoluntario)
-                    .ToList();
-
-                double horas = registros.Sum(a =>
-                    (a.HoraSalida!.Value - a.HoraEntrada!.Value).TotalHours);
-
+                var propias = sesiones.Where(s => s.Horario.Asignacion!.IdVoluntario == v.IdVoluntario).ToList();
                 return new HorasVoluntarioVM
                 {
                     IdVoluntario = v.IdVoluntario,
                     Nombres = v.Nombres,
                     Apellidos = v.Apellidos,
-                    TotalAsistencias = registros.Count,
-                    TotalHoras = Math.Round(horas, 2)
+                    DNI = v.DNI,
+                    Rol = v.Rol,
+                    Institucion = string.Join(", ", propias
+                        .Select(s => s.Horario.Asignacion!.Institucion?.Nombre)
+                        .Distinct()),
+                    TotalAsistencias = propias.Count(s => s.Estado == EstadoSesion.Asistio),
+                    PendientesCierre = propias.Count(s => s.Estado == EstadoSesion.EnCurso),
+                    Justificadas = propias.Count(s => s.Estado == EstadoSesion.Justificado),
+                    Faltas = propias.Count(s => s.Estado == EstadoSesion.Falto),
+                    TotalHoras = Math.Round(propias.Sum(s => s.Horas), 2)
                 };
-            }).ToList();
-
-            return View(resultado);
-        }
-        // EXPORTAR ALUMNOS A EXCEL
-        public async Task<IActionResult> ExcelAlumnos()
-        {
-            var alumnos = await _context.Alumnos
-                .Where(a => a.Estado)
-                .Include(a => a.GradoSeccion!)
-                    .ThenInclude(g => g.Institucion)
-                .OrderBy(a => a.Apellidos)
-                .ToListAsync();
-
-            using var libro = new XLWorkbook();
-            var hoja = libro.Worksheets.Add("Alumnos");
-
-            hoja.Cell(1, 1).Value = "DNI";
-            hoja.Cell(1, 2).Value = "Nombres";
-            hoja.Cell(1, 3).Value = "Apellidos";
-            hoja.Cell(1, 4).Value = "Grado";
-            hoja.Cell(1, 5).Value = "Sección";
-            hoja.Cell(1, 6).Value = "Institución";
-
-            for (int i = 0; i < alumnos.Count; i++)
-            {
-                var a = alumnos[i];
-                int fila = i + 2;
-
-                hoja.Cell(fila, 1).Value = a.DNI;
-                hoja.Cell(fila, 2).Value = a.Nombres;
-                hoja.Cell(fila, 3).Value = a.Apellidos;
-                hoja.Cell(fila, 4).Value = a.GradoSeccion?.Grado;
-                hoja.Cell(fila, 5).Value = a.GradoSeccion?.Seccion;
-                hoja.Cell(fila, 6).Value = a.GradoSeccion?.Institucion?.Nombre;
-            }
-
-            hoja.Range(1, 1, 1, 6).Style.Font.Bold = true;
-            hoja.Columns().AdjustToContents();
-
-            using var memoria = new MemoryStream();
-            libro.SaveAs(memoria);
-
-            return File(
-                memoria.ToArray(),
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                "Reporte_Alumnos.xlsx");
-        }
-
-        // EXPORTAR HORARIOS A EXCEL
-        public async Task<IActionResult> ExcelHorarios()
-        {
-            var horarios = await _context.Horarios
-                .Where(h => h.Estado && h.Asignacion!.Estado)
-                .Include(h => h.Asignacion!)
-                    .ThenInclude(a => a.Voluntario)
-                .Include(h => h.Asignacion!)
-                    .ThenInclude(a => a.Institucion)
-                .OrderBy(h => h.DiaSemana)
-                .ThenBy(h => h.HoraInicio)
-                .ToListAsync();
-
-            using var libro = new XLWorkbook();
-            var hoja = libro.Worksheets.Add("Horarios");
-
-            hoja.Cell(1, 1).Value = "Voluntario";
-            hoja.Cell(1, 2).Value = "Institución";
-            hoja.Cell(1, 3).Value = "Día";
-            hoja.Cell(1, 4).Value = "Hora de inicio";
-            hoja.Cell(1, 5).Value = "Hora de fin";
-
-            for (int i = 0; i < horarios.Count; i++)
-            {
-                var h = horarios[i];
-                int fila = i + 2;
-
-                hoja.Cell(fila, 1).Value =
-                    $"{h.Asignacion?.Voluntario?.Apellidos}, {h.Asignacion?.Voluntario?.Nombres}";
-                hoja.Cell(fila, 2).Value = h.Asignacion?.Institucion?.Nombre;
-                hoja.Cell(fila, 3).Value = h.DiaSemana;
-                hoja.Cell(fila, 4).Value = h.HoraInicio.ToString(@"hh\:mm");
-                hoja.Cell(fila, 5).Value = h.HoraFin.ToString(@"hh\:mm");
-            }
-
-            hoja.Range(1, 1, 1, 5).Style.Font.Bold = true;
-            hoja.Columns().AdjustToContents();
-
-            using var memoria = new MemoryStream();
-            libro.SaveAs(memoria);
-
-            return File(
-                memoria.ToArray(),
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                "Reporte_Horarios.xlsx");
-        }
-
-        // EXPORTAR ASISTENCIAS A EXCEL
-        public async Task<IActionResult> ExcelAsistencias()
-        {
-            var asistencias = await _context.Asistencias
-                .Where(a => a.Estado)
-                .Include(a => a.Horario!)
-                    .ThenInclude(h => h.Asignacion!)
-                        .ThenInclude(asig => asig.Voluntario)
-                .Include(a => a.Horario!)
-                    .ThenInclude(h => h.Asignacion!)
-                        .ThenInclude(asig => asig.Institucion)
-                .OrderByDescending(a => a.Fecha)
-                .ToListAsync();
-
-            using var libro = new XLWorkbook();
-            var hoja = libro.Worksheets.Add("Asistencias");
-
-            hoja.Cell(1, 1).Value = "Voluntario";
-            hoja.Cell(1, 2).Value = "Institución";
-            hoja.Cell(1, 3).Value = "Fecha";
-            hoja.Cell(1, 4).Value = "Hora de entrada";
-            hoja.Cell(1, 5).Value = "Hora de salida";
-
-            for (int i = 0; i < asistencias.Count; i++)
-            {
-                var a = asistencias[i];
-                int fila = i + 2;
-
-                hoja.Cell(fila, 1).Value =
-                    $"{a.Horario?.Asignacion?.Voluntario?.Apellidos}, {a.Horario?.Asignacion?.Voluntario?.Nombres}";
-                hoja.Cell(fila, 2).Value = a.Horario?.Asignacion?.Institucion?.Nombre;
-                hoja.Cell(fila, 3).Value = a.Fecha.ToString("dd/MM/yyyy");
-                hoja.Cell(fila, 4).Value = a.HoraEntrada?.ToString("HH:mm") ?? "Sin registro";
-                hoja.Cell(fila, 5).Value = a.HoraSalida?.ToString("HH:mm") ?? "Sin registro";
-            }
-
-            hoja.Range(1, 1, 1, 5).Style.Font.Bold = true;
-            hoja.Columns().AdjustToContents();
-
-            using var memoria = new MemoryStream();
-            libro.SaveAs(memoria);
-
-            return File(
-                memoria.ToArray(),
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                "Reporte_Asistencias.xlsx");
-        }
-        public async Task<IActionResult> PdfAlumnos()
-        {
-            var alumnos = await _context.Alumnos
-                .Include(a => a.GradoSeccion!)
-                    .ThenInclude(g => g.Institucion)
-                .Where(a => a.Estado)
-                .OrderBy(a => a.Apellidos)
-                .ToListAsync();
-
-            var pdf = Document.Create(document =>
-            {
-                document.Page(page =>
-                {
-                    page.Size(PageSizes.A4.Landscape());
-                    page.Margin(25);
-
-                    page.Header().Text("REPORTE DE ALUMNOS")
-                        .Bold().FontSize(18);
-
-                    page.Content().Table(table =>
-                    {
-                        table.ColumnsDefinition(columns =>
-                        {
-                            for (int i = 0; i < 6; i++)
-                                columns.RelativeColumn();
-                        });
-
-                        table.Header(header =>
-                        {
-                            string[] titulos =
-                            {
-                        "DNI", "Nombres", "Apellidos",
-                        "Grado", "Sección", "Institución"
-                    };
-
-                            foreach (var titulo in titulos)
-                                header.Cell().Background(Colors.Grey.Lighten2)
-                                    .Padding(5).Text(titulo).Bold();
-                        });
-
-                        foreach (var a in alumnos)
-                        {
-                            table.Cell().Padding(4).Text(a.DNI);
-                            table.Cell().Padding(4).Text(a.Nombres);
-                            table.Cell().Padding(4).Text(a.Apellidos);
-                            table.Cell().Padding(4).Text(a.GradoSeccion?.Grado ?? "");
-                            table.Cell().Padding(4).Text(a.GradoSeccion?.Seccion ?? "");
-                            table.Cell().Padding(4).Text(a.GradoSeccion?.Institucion?.Nombre ?? "");
-                        }
-                    });
-
-                    page.Footer().AlignCenter()
-                        .Text(text =>
-                        {
-                            text.Span("Página ");
-                            text.CurrentPageNumber();
-                            text.Span(" de ");
-                            text.TotalPages();
-                        });
-                });
             });
 
-            return File(pdf.GeneratePdf(), "application/pdf", "ReporteAlumnos.pdf");
+            if (f.IdInstitucion.HasValue)
+                resultado = resultado.Where(r => !string.IsNullOrEmpty(r.Institucion));
+
+            return resultado.ToList();
         }
-        public async Task<IActionResult> PdfHorarios()
+
+        // ===================== Auxiliares =====================
+
+        private async Task<ReportesVM> ConstruirVistaAsync(FiltroReporte filtro, bool mostrarHoras)
         {
-            var horarios = await _context.Horarios
-                .Include(h => h.Asignacion!)
-                    .ThenInclude(a => a.Voluntario)
-                .Include(h => h.Asignacion!)
-                    .ThenInclude(a => a.Institucion)
-                .Where(h => h.Estado && h.Asignacion!.Estado)
-                .OrderBy(h => h.DiaSemana)
-                .ThenBy(h => h.HoraInicio)
-                .ToListAsync();
-
-            var pdf = Document.Create(document =>
+            var vm = new ReportesVM
             {
-                document.Page(page =>
-                {
-                    page.Size(PageSizes.A4.Landscape());
-                    page.Margin(25);
+                Filtro = filtro,
+                MostrarHoras = mostrarHoras,
+                Instituciones = await _context.Instituciones
+                    .Where(i => i.Estado)
+                    .OrderBy(i => i.Nombre)
+                    .Select(i => new OpcionItem { Id = i.IdInstitucion, Texto = i.Nombre })
+                    .ToListAsync(),
+                Voluntarios = await _context.Voluntarios
+                    .Where(v => v.Estado)
+                    .OrderBy(v => v.Apellidos).ThenBy(v => v.Nombres)
+                    .Select(v => new OpcionItem { Id = v.IdVoluntario, Texto = v.Apellidos + ", " + v.Nombres })
+                    .ToListAsync()
+            };
 
-                    page.Header().Text("REPORTE DE HORARIOS")
-                        .Bold().FontSize(18);
+            if (mostrarHoras)
+                vm.Horas = await CalcularHorasAsync(filtro);
 
-                    page.Content().Table(table =>
-                    {
-                        table.ColumnsDefinition(columns =>
-                        {
-                            for (int i = 0; i < 7; i++)
-                                columns.RelativeColumn();
-                        });
-
-                        table.Header(header =>
-                        {
-                            string[] titulos =
-                            {
-                        "Voluntario", "DNI", "Rol", "Institución",
-                        "Día", "Hora inicio", "Hora fin"
-                    };
-
-                            foreach (var titulo in titulos)
-                                header.Cell().Background(Colors.Grey.Lighten2)
-                                    .Padding(5).Text(titulo).Bold();
-                        });
-
-                        foreach (var h in horarios)
-                        {
-                            var v = h.Asignacion?.Voluntario;
-
-                            table.Cell().Padding(4).Text($"{v?.Apellidos}, {v?.Nombres}");
-                            table.Cell().Padding(4).Text(v?.DNI ?? "");
-                            table.Cell().Padding(4).Text(v?.Rol ?? "");
-                            table.Cell().Padding(4).Text(h.Asignacion?.Institucion?.Nombre ?? "");
-                            table.Cell().Padding(4).Text(h.DiaSemana);
-                            table.Cell().Padding(4).Text(h.HoraInicio.ToString(@"hh\:mm"));
-                            table.Cell().Padding(4).Text(h.HoraFin.ToString(@"hh\:mm"));
-                        }
-                    });
-
-                    page.Footer().AlignCenter()
-                        .Text(text =>
-                        {
-                            text.Span("Página ");
-                            text.CurrentPageNumber();
-                            text.Span(" de ");
-                            text.TotalPages();
-                        });
-                });
-            });
-
-            return File(pdf.GeneratePdf(), "application/pdf", "ReporteHorarios.pdf");
+            return vm;
         }
-        public async Task<IActionResult> PdfAsistencias()
+
+        private static object RutaFiltro(FiltroReporte f) => new
         {
-            var asistencias = await _context.Asistencias
-                .Include(a => a.Horario!)
-                    .ThenInclude(h => h.Asignacion!)
-                        .ThenInclude(asig => asig.Voluntario)
-                .Include(a => a.Horario!)
-                    .ThenInclude(h => h.Asignacion!)
-                        .ThenInclude(asig => asig.Institucion)
-                .Where(a => a.Estado)
-                .OrderByDescending(a => a.Fecha)
-                .ToListAsync();
+            desde = f.Desde?.ToString("yyyy-MM-dd"),
+            hasta = f.Hasta?.ToString("yyyy-MM-dd"),
+            idInstitucion = f.IdInstitucion,
+            idVoluntario = f.IdVoluntario
+        };
 
-            var pdf = Document.Create(document =>
+        private async Task<string> DescribirFiltroAsync(FiltroReporte f, bool usaFechas)
+        {
+            var partes = new List<string>();
+
+            if (f.IdInstitucion.HasValue)
+                partes.Add((await _context.Instituciones.FindAsync(f.IdInstitucion.Value))?.Nombre ?? "");
+            if (f.IdVoluntario.HasValue)
             {
-                document.Page(page =>
-                {
-                    page.Size(PageSizes.A4.Landscape());
-                    page.Margin(25);
+                var v = await _context.Voluntarios.FindAsync(f.IdVoluntario.Value);
+                if (v != null) partes.Add($"{v.Nombres} {v.Apellidos}");
+            }
+            if (usaFechas && (f.Desde.HasValue || f.Hasta.HasValue))
+                partes.Add($"Del {f.Desde:dd/MM/yyyy} al {(f.Hasta ?? DateTime.Today):dd/MM/yyyy}");
 
-                    page.Header().Text("REPORTE DE ASISTENCIAS")
-                        .Bold().FontSize(18);
-
-                    page.Content().Table(table =>
-                    {
-                        table.ColumnsDefinition(columns =>
-                        {
-                            for (int i = 0; i < 6; i++)
-                                columns.RelativeColumn();
-                        });
-
-                        table.Header(header =>
-                        {
-                            string[] titulos =
-                            {
-                        "Voluntario", "DNI", "Institución",
-                        "Fecha", "Entrada", "Salida"
-                    };
-
-                            foreach (var titulo in titulos)
-                                header.Cell().Background(Colors.Grey.Lighten2)
-                                    .Padding(5).Text(titulo).Bold();
-                        });
-
-                        foreach (var a in asistencias)
-                        {
-                            var v = a.Horario?.Asignacion?.Voluntario;
-
-                            table.Cell().Padding(4).Text($"{v?.Apellidos}, {v?.Nombres}");
-                            table.Cell().Padding(4).Text(v?.DNI ?? "");
-                            table.Cell().Padding(4).Text(a.Horario?.Asignacion?.Institucion?.Nombre ?? "");
-                            table.Cell().Padding(4).Text(a.Fecha.ToString("dd/MM/yyyy"));
-                            table.Cell().Padding(4).Text(a.HoraEntrada?.ToString("HH:mm") ?? "Pendiente");
-                            table.Cell().Padding(4).Text(a.HoraSalida?.ToString("HH:mm") ?? "Pendiente");
-                        }
-                    });
-
-                    page.Footer().AlignCenter()
-                        .Text(text =>
-                        {
-                            text.Span("Página ");
-                            text.CurrentPageNumber();
-                            text.Span(" de ");
-                            text.TotalPages();
-                        });
-                });
-            });
-
-            return File(pdf.GeneratePdf(), "application/pdf", "ReporteAsistencias.pdf");
+            return partes.Any() ? string.Join(" · ", partes.Where(p => p != "")) : "Todas las instituciones";
         }
     }
 }

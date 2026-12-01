@@ -1,89 +1,101 @@
-﻿@model IEnumerable<CIDES.Models.Horario>
-
+﻿@model CIDES.ViewModels.HorariosPanelVM
+@using CIDES.ViewModels
 @{
-    ViewData["Title"] = "Gestión de horarios";
+    ViewData["Title"] = "Horarios de voluntarios";
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Gestión de horarios</h2>
-
-        <a asp-action="Create" class="btn btn-primary">
-            Nuevo horario
+<form method="get" asp-action="Index" class="filters">
+    <div class="filter">
+        <label class="form-label" for="idInstitucion">Institución educativa</label>
+        <select class="form-select" id="idInstitucion" name="idInstitucion" onchange="this.form.idVoluntario.value=''; this.form.submit()">
+            @if (!Model.Instituciones.Any())
+            {
+                <option value="">No hay instituciones activas</option>
+            }
+            @foreach (var i in Model.Instituciones)
+            {
+                <option value="@i.Id" selected="@(i.Id == Model.IdInstitucion)">@i.Texto</option>
+            }
+        </select>
+    </div>
+    <div class="filter">
+        <label class="form-label" for="idVoluntario">Voluntario</label>
+        <select class="form-select" id="idVoluntario" name="idVoluntario" onchange="this.form.submit()">
+            <option value="">Todos</option>
+            @foreach (var v in Model.Voluntarios)
+            {
+                <option value="@v.Id" selected="@(v.Id == Model.IdVoluntario)">@v.Texto</option>
+            }
+        </select>
+    </div>
+    <div class="ms-auto">
+        <a asp-action="Create" asp-route-idInstitucion="@Model.IdInstitucion" class="btn btn-primary">
+            + Registrar horario
         </a>
     </div>
+</form>
 
-    @if (TempData["Mensaje"] != null)
+<div class="panel grow">
+    @if (!Model.Franjas.Any())
     {
-        <div class="alert alert-success">
-            @TempData["Mensaje"]
+        <div class="empty-state">
+            <i class="bi bi-calendar-week"></i>
+            No hay horarios registrados para esta institución.
         </div>
     }
-
-    <table class="table table-bordered table-striped">
-        <thead class="table-dark">
-            <tr>
-                <th>Voluntario</th>
-                <th>Institución</th>
-                <th>Grado y sección</th>
-                <th>Día</th>
-                <th>Hora de inicio</th>
-                <th>Hora de fin</th>
-                <th>Acciones</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            @if (!Model.Any())
-            {
-                <tr>
-                    <td colspan="7" class="text-center">
-                        No hay horarios registrados.
-                    </td>
-                </tr>
-            }
-            else
-            {
-                @foreach (var h in Model)
-                {
+    else
+    {
+        <div class="scroll-x">
+            <table class="schedule">
+                <thead>
                     <tr>
-                        <td>
-                            @h.Asignacion?.Voluntario?.Apellidos,
-                            @h.Asignacion?.Voluntario?.Nombres
-                        </td>
-
-                        <td>@h.Asignacion?.Institucion?.Nombre</td>
-
-                        <td>
-                            @if (h.Asignacion?.GradoSeccion != null)
-                            {
-                                @($"{h.Asignacion.GradoSeccion.Grado} - {h.Asignacion.GradoSeccion.Seccion}")
-                            }
-                            else
-                            {
-                                <span>No aplica</span>
-                            }
-                        </td>
-
-                        <td>@h.DiaSemana</td>
-                        <td>@h.HoraInicio.ToString(@"hh\:mm")</td>
-                        <td>@h.HoraFin.ToString(@"hh\:mm")</td>
-
-                        <td>
-                            <form asp-action="CambiarEstado"
-                                  asp-route-id="@h.IdHorario"
-                                  method="post"
-                                  onsubmit="return confirm('¿Desea desactivar este horario?');">
-
-                                <button type="submit"
-                                        class="btn btn-danger btn-sm">
-                                    Desactivar
-                                </button>
-                            </form>
-                        </td>
+                        <th>Hora</th>
+                        @foreach (var d in Model.Dias)
+                        {
+                            <th>@d</th>
+                        }
                     </tr>
-                }
-            }
-        </tbody>
-    </table>
+                </thead>
+                <tbody>
+                    @foreach (var f in Model.Franjas)
+                    {
+                        <tr>
+                            <td class="hour">@HorarioVM.Rango(f.Inicio, f.Fin)</td>
+                            @foreach (var d in Model.Dias)
+                            {
+                                <td>
+                                    @foreach (var h in Model.Horarios
+                                        .Where(h => h.DiaSemana == d && h.HoraInicio == f.Inicio && h.HoraFin == f.Fin)
+                                        .OrderBy(h => h.Asignacion!.Voluntario!.Apellidos))
+                                    {
+                                        var v = h.Asignacion!.Voluntario!;
+                                        <div class="slot @HorarioVM.ColorVoluntario(v.IdVoluntario)" title="@v.Nombres @v.Apellidos · @d @HorarioVM.Rango(h.HoraInicio, h.HoraFin)">
+                                            <div class="who">@v.Nombres @v.Apellidos</div>
+                                            <div class="what">@(h.Asignacion.GradoSeccion != null ? GradoSeccionVM.Texto(h.Asignacion.GradoSeccion) + " · " : "")@v.Rol</div>
+                                            <form asp-action="CambiarEstado" asp-route-id="@h.IdHorario" method="post"
+                                                  onsubmit="return confirm('¿Quitar este horario del horario semanal?');">
+                                                <button type="submit" class="slot-del" title="Quitar horario" aria-label="Quitar horario"><i class="bi bi-x-lg"></i></button>
+                                            </form>
+                                        </div>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="panel-footer">
+    <span><i class="bi bi-info-circle"></i> El sistema avisa si un horario se cruza con otro del mismo voluntario.</span>
+    @if (Model.IdInstitucion != null)
+    {
+        <span>
+            <a class="panel-link" asp-controller="Reporte" asp-action="PdfHorarios" asp-route-idInstitucion="@Model.IdInstitucion">Exportar horario a PDF</a>
+            <span class="mx-1">·</span>
+            <a class="panel-link" asp-controller="Reporte" asp-action="ExcelHorarios" asp-route-idInstitucion="@Model.IdInstitucion">Excel</a>
+        </span>
+    }
 </div>

@@ -1,68 +1,182 @@
-﻿@model IEnumerable<CIDES.Models.Institucion>
-
+﻿@model CIDES.ViewModels.InstitucionesPanelVM
+@using CIDES.ViewModels
 @{
-    ViewData["Title"] = "Instituciones";
+    ViewData["Title"] = "Instituciones educativas y alumnos";
+    var sel = Model.Seleccionada;
+    var seccion = Model.SeccionSeleccionada;
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between mb-3">
-        <h2>Instituciones</h2>
-        <a asp-action="Create" class="btn btn-primary">
-            Registrar institución
-        </a>
+<div class="row g-3 grow">
+    @* ---------- Lista de instituciones ---------- *@
+    <div class="col-lg-4 col-xl-3">
+        <div class="panel panel-fill">
+            <div class="panel-head mb-2">
+                <h3 class="panel-title">Instituciones</h3>
+                <a class="btn btn-outline-gs btn-sm" asp-action="Create">+ Nueva</a>
+            </div>
+
+            <form method="get" asp-action="Index">
+                <label class="form-label" for="buscar">Buscar institución</label>
+                <input class="form-control" id="buscar" name="buscar" value="@Model.Buscar" placeholder="Nombre o código" />
+            </form>
+
+            <div class="inst-list">
+                @if (!Model.Instituciones.Any())
+                {
+                    <div class="empty-state px-0">No se encontraron instituciones.</div>
+                }
+                @foreach (var item in Model.Instituciones)
+                {
+                    var i = item.Institucion;
+                    <a class="inst-item @(sel?.IdInstitucion == i.IdInstitucion ? "active" : "") @(i.Estado ? "" : "inactive")"
+                       asp-action="Index" asp-route-id="@i.IdInstitucion" asp-route-buscar="@Model.Buscar">
+                        <div class="name">
+                            @i.Nombre
+                            @if (!i.Estado)
+                            {
+                                <span class="tag ms-1">Inactiva</span>
+                            }
+                        </div>
+                        <div class="meta">@item.Secciones secciones · @item.Alumnos alumnos</div>
+                    </a>
+                }
+            </div>
+        </div>
     </div>
 
-    @if (TempData["Mensaje"] != null)
-    {
-        <div class="alert alert-success">@TempData["Mensaje"]</div>
-    }
-
-    <table class="table table-bordered table-striped">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Nombre</th>
-                <th>Dirección</th>
-                <th>Director</th>
-                <th>Teléfono</th>
-                <th>Correo</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var institucion in Model)
+    @* ---------- Detalle ---------- *@
+    <div class="col-lg-8 col-xl-9">
+        <div class="panel panel-fill">
+            @if (sel == null)
             {
-                <tr>
-                    <td>@institucion.IdInstitucion</td>
-                    <td>@institucion.Nombre</td>
-                    <td>@institucion.Direccion</td>
-                    <td>@institucion.Director</td>
-                    <td>@institucion.Telefono</td>
-                    <td>@institucion.Correo</td>
-                    <td>
-                        @(institucion.Estado ? "Activo" : "Inactivo")
-                    </td>
-                    <td>
-                        <a asp-action="Edit"
-                           asp-route-id="@institucion.IdInstitucion"
-                           class="btn btn-warning btn-sm">
-                            Editar
-                        </a>
-
-                        <form asp-action="CambiarEstado"
-                              asp-route-id="@institucion.IdInstitucion"
-                              method="post"
-                              class="d-inline">
-
-                            <button type="submit"
-                                    class="btn @(institucion.Estado ? "btn-danger" : "btn-success") btn-sm">
-                                @(institucion.Estado ? "Desactivar" : "Activar")
-                            </button>
-                        </form>
-                    </td>
-                </tr>
+                <div class="empty-state">
+                    <i class="bi bi-building-add"></i>
+                    Aún no hay instituciones registradas.
+                    <div class="mt-3"><a class="btn btn-primary btn-sm" asp-action="Create">Registrar institución</a></div>
+                </div>
             }
-        </tbody>
-    </table>
+            else
+            {
+                <div class="detail-head">
+                    <div>
+                        <h2>
+                            @sel.Nombre
+                            @if (!sel.Estado)
+                            {
+                                <span class="tag tag-danger ms-1 align-middle">Inactiva</span>
+                            }
+                        </h2>
+                        <div class="detail-meta">
+                            Director(a): @sel.Director · Teléfono: @sel.Telefono · Correo: @sel.Correo<br />
+                            Dirección: @sel.Direccion · Encargado: @(Model.Encargado ?? "Sin encargado")
+                        </div>
+                        <div class="mt-1">
+                            <a class="link-action" asp-action="Edit" asp-route-id="@sel.IdInstitucion">Editar datos</a>
+                            <form asp-action="CambiarEstado" asp-route-id="@sel.IdInstitucion" method="post" class="d-inline"
+                                  onsubmit="return confirm('¿Desea @(sel.Estado ? "desactivar" : "activar") esta institución?');">
+                                <button type="submit" class="link-action @(sel.Estado ? "danger" : "")">@(sel.Estado ? "Desactivar" : "Activar")</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    @if (sel.Estado)
+                    {
+                        <div class="d-flex gap-2 align-items-start flex-wrap">
+                            <a class="btn btn-outline-gs btn-sm" asp-controller="Alumno" asp-action="Importar"
+                               asp-route-idGradoSeccion="@seccion?.IdGradoSeccion">Importar Excel</a>
+                            <a class="btn btn-primary btn-sm" asp-controller="Alumno" asp-action="Create"
+                               asp-route-idGradoSeccion="@seccion?.IdGradoSeccion">+ Registrar alumno</a>
+                        </div>
+                    }
+                </div>
+
+                <div class="chips mb-3">
+                    @foreach (var g in Model.Secciones)
+                    {
+                        <a class="chip @(g.IdGradoSeccion == seccion?.IdGradoSeccion ? "active" : "")"
+                           asp-action="Index" asp-route-id="@sel.IdInstitucion" asp-route-idGradoSeccion="@g.IdGradoSeccion"
+                           asp-route-buscar="@Model.Buscar">@GradoSeccionVM.Texto(g)</a>
+                    }
+                    @if (sel.Estado)
+                    {
+                        <a class="chip chip-add" asp-controller="GradoSeccion" asp-action="Create" asp-route-idInstitucion="@sel.IdInstitucion">
+                            + Sección
+                        </a>
+                    }
+                    @if (Model.Secciones.Any())
+                    {
+                        <a class="chip chip-add" asp-controller="GradoSeccion" asp-action="Index" asp-route-idInstitucion="@sel.IdInstitucion">
+                            <i class="bi bi-gear"></i> Gestionar secciones
+                        </a>
+                    }
+                </div>
+
+                @if (seccion == null)
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-diagram-3"></i>
+                        Registre los grados y secciones de la institución para empezar a cargar alumnos.
+                    </div>
+                }
+                else
+                {
+                    <div class="scroll-x">
+                        <table class="table-gs">
+                            <thead>
+                                <tr>
+                                    <th style="width:56px">N.°</th>
+                                    <th style="width:110px">DNI</th>
+                                    <th>Apellidos y nombres</th>
+                                    <th style="width:110px">Grado y sección</th>
+                                    <th style="width:150px">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!Model.Alumnos.Any())
+                                {
+                                    <tr><td colspan="5" class="empty">No hay alumnos en @GradoSeccionVM.Texto(seccion). Regístrelos o impórtelos desde Excel.</td></tr>
+                                }
+                                @{
+                                    int n = 1;
+                                }
+                                @foreach (var a in Model.Alumnos)
+                                {
+                                    <tr class="@(a.Estado ? "" : "row-muted")">
+                                        <td>@(n++)</td>
+                                        <td>@a.DNI</td>
+                                        <td>
+                                            @a.Apellidos, @a.Nombres
+                                            @if (!a.Estado)
+                                            {
+                                                <span class="tag ms-1">Inactivo</span>
+                                            }
+                                        </td>
+                                        <td>@GradoSeccionVM.Texto(a.GradoSeccion)</td>
+                                        <td class="actions">
+                                            <a class="link-action" asp-controller="Alumno" asp-action="Edit" asp-route-id="@a.IdAlumno">Editar</a>
+                                            <form asp-controller="Alumno" asp-action="CambiarEstado" asp-route-id="@a.IdAlumno" method="post">
+                                                <button type="submit" class="link-action muted">@(a.Estado ? "Desactivar" : "Activar")</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="panel-footer">
+                        <span>Mostrando @Model.Alumnos.Count(a => a.Estado) alumnos activos de @GradoSeccionVM.Texto(seccion)</span>
+                        @if (Model.Alumnos.Any())
+                        {
+                            <span>
+                                <a class="panel-link" asp-controller="Reporte" asp-action="ExcelAlumnos" asp-route-idGradoSeccion="@seccion.IdGradoSeccion">Exportar lista a Excel</a>
+                                <span class="mx-1">·</span>
+                                <a class="panel-link" asp-controller="Reporte" asp-action="PdfAlumnos" asp-route-idGradoSeccion="@seccion.IdGradoSeccion">PDF</a>
+                            </span>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </div>
 </div>

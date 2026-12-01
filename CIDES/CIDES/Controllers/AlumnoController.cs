@@ -1,49 +1,38 @@
-﻿
-using CIDES.Data;
+﻿using CIDES.Data;
 using CIDES.Models;
+using CIDES.Services;
 using CIDES.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using ClosedXML.Excel;
-using System.Text.RegularExpressions;                         
+using System.Text.RegularExpressions;
 
 namespace CIDES.Controllers
 {
+    /// <summary>RF04 Gestionar alumnos y RF05 Importar listas desde Excel.</summary>
     [Authorize(Roles = "Administrador,Coordinador")]
     public class AlumnoController : Controller
     {
         private readonly AppDbContext _context;
+        private readonly IImportadorAlumnos _importador;
 
-        public AlumnoController(AppDbContext context)
+        public AlumnoController(AppDbContext context, IImportadorAlumnos importador)
         {
             _context = context;
+            _importador = importador;
         }
 
-        public async Task<IActionResult> Index(int? idGradoSeccion)
+        /// <summary>La lista de alumnos vive en la pantalla P03 (Instituciones y alumnos).</summary>
+        public IActionResult Index(int? idGradoSeccion)
         {
-            var consulta = _context.Alumnos
-                .Include(a => a.GradoSeccion)
-                .ThenInclude(g => g!.Institucion)
-                .AsQueryable();
-
-            if (idGradoSeccion.HasValue)
-            {
-                consulta = consulta.Where(a =>
-                    a.IdGradoSeccion == idGradoSeccion.Value);
-            }
-
-            ViewBag.GradosSecciones = await ObtenerGradosSecciones(
-                idGradoSeccion);
-
-            return View(await consulta.OrderBy(a => a.Apellidos).ToListAsync());
+            return RedirectToAction("Index", "Institucion", new { idGradoSeccion });
         }
 
-        public async Task<IActionResult> Create()
+        public async Task<IActionResult> Create(int? idGradoSeccion)
         {
-            await CargarGradosSecciones();
-            return View();
+            await CargarGradosSecciones(idGradoSeccion);
+            return View(new AlumnoVM { IdGradoSeccion = idGradoSeccion ?? 0 });
         }
 
         [HttpPost]
@@ -56,11 +45,7 @@ namespace CIDES.Controllers
                 return View(modelo);
             }
 
-            var gradoSeccion = await _context.GradosSecciones
-                .AnyAsync(g => g.IdGradoSeccion == modelo.IdGradoSeccion
-                    && g.Estado && g.Institucion!.Estado);
-
-            if (!gradoSeccion)
+            if (!await SeccionValidaAsync(modelo.IdGradoSeccion))
             {
                 ModelState.AddModelError("IdGradoSeccion",
                     "Seleccione un grado y sección válido.");
@@ -70,28 +55,32 @@ namespace CIDES.Controllers
 
             var dni = modelo.DNI.Trim();
 
-            if (await _context.Alumnos.AnyAsync(a => a.DNI == dni))
+            var existente = await _context.Alumnos
+                .Include(a => a.GradoSeccion)
+                .FirstOrDefaultAsync(a => a.DNI == dni);
+
+            if (existente != null)
             {
-                ModelState.AddModelError("DNI",
-                    "Este DNI ya se encuentra registrado.");
+                ModelState.AddModelError("DNI", existente.IdGradoSeccion == modelo.IdGradoSeccion
+                    ? "Este alumno ya está registrado en esta sección."
+                    : $"Este DNI ya está registrado en otra sección ({existente.GradoSeccion?.Grado} {existente.GradoSeccion?.Seccion}).");
                 await CargarGradosSecciones(modelo.IdGradoSeccion);
                 return View(modelo);
             }
 
-            var alumno = new Alumno
+            _context.Alumnos.Add(new Alumno
             {
                 DNI = dni,
                 Nombres = modelo.Nombres.Trim(),
                 Apellidos = modelo.Apellidos.Trim(),
                 IdGradoSeccion = modelo.IdGradoSeccion,
                 Estado = true
-            };
+            });
 
-            _context.Alumnos.Add(alumno);
             await _context.SaveChangesAsync();
 
             TempData["Mensaje"] = "Alumno registrado correctamente.";
-            return RedirectToAction(nameof(Index));
+            return VolverASeccion(modelo.IdGradoSeccion);
         }
 
         public async Task<IActionResult> Edit(int id)
@@ -118,9 +107,10 @@ namespace CIDES.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, AlumnoVM modelo)
         {
+            ViewBag.IdAlumno = id;
+
             if (!ModelState.IsValid)
             {
-                ViewBag.IdAlumno = id;
                 await CargarGradosSecciones(modelo.IdGradoSeccion);
                 return View(modelo);
             }
@@ -130,29 +120,20 @@ namespace CIDES.Controllers
             if (alumno == null)
                 return NotFound();
 
-            var gradoSeccion = await _context.GradosSecciones
-                .AnyAsync(g => g.IdGradoSeccion == modelo.IdGradoSeccion
-                    && g.Estado && g.Institucion!.Estado);
-
-            if (!gradoSeccion)
+            if (!await SeccionValidaAsync(modelo.IdGradoSeccion))
             {
                 ModelState.AddModelError("IdGradoSeccion",
                     "Seleccione un grado y sección válido.");
-                ViewBag.IdAlumno = id;
                 await CargarGradosSecciones(modelo.IdGradoSeccion);
                 return View(modelo);
             }
 
             var dni = modelo.DNI.Trim();
 
-            var duplicado = await _context.Alumnos.AnyAsync(a =>
-                a.IdAlumno != id && a.DNI == dni);
-
-            if (duplicado)
+            if (await _context.Alumnos.AnyAsync(a => a.IdAlumno != id && a.DNI == dni))
             {
                 ModelState.AddModelError("DNI",
                     "Este DNI ya se encuentra registrado.");
-                ViewBag.IdAlumno = id;
                 await CargarGradosSecciones(modelo.IdGradoSeccion);
                 return View(modelo);
             }
@@ -165,7 +146,7 @@ namespace CIDES.Controllers
             await _context.SaveChangesAsync();
 
             TempData["Mensaje"] = "Alumno actualizado correctamente.";
-            return RedirectToAction(nameof(Index));
+            return VolverASeccion(modelo.IdGradoSeccion);
         }
 
         [HttpPost]
@@ -181,15 +162,25 @@ namespace CIDES.Controllers
 
             await _context.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Index));
+            TempData["Mensaje"] = alumno.Estado ? "Alumno activado." : "Alumno desactivado.";
+            return VolverASeccion(alumno.IdGradoSeccion);
         }
 
+        // ===================== RF05 · Importar desde Excel =====================
 
         [HttpGet]
-        public async Task<IActionResult> Importar()
+        public async Task<IActionResult> Importar(int? idGradoSeccion)
         {
-            await CargarGradosSecciones();
-            return View(new ImportarAlumnosVM());
+            await CargarGradosSecciones(idGradoSeccion);
+            return View(new ImportarAlumnosVM { IdGradoSeccion = idGradoSeccion ?? 0 });
+        }
+
+        [HttpGet]
+        public IActionResult Plantilla()
+        {
+            return File(_importador.Plantilla(),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "Plantilla_Alumnos.xlsx");
         }
 
         [HttpPost]
@@ -201,19 +192,13 @@ namespace CIDES.Controllers
             if (!ModelState.IsValid)
                 return View(modelo);
 
-            // Verificar que el grado y sección estén activos
-            var existeGrado = await _context.GradosSecciones
-                .AnyAsync(g => g.IdGradoSeccion == modelo.IdGradoSeccion
-                    && g.Estado && g.Institucion!.Estado);
-
-            if (!existeGrado)
+            if (!await SeccionValidaAsync(modelo.IdGradoSeccion))
             {
                 ModelState.AddModelError("IdGradoSeccion",
                     "Seleccione un grado y sección válido.");
                 return View(modelo);
             }
 
-            // Validar archivo
             if (modelo.Archivo == null ||
                 Path.GetExtension(modelo.Archivo.FileName).ToLower() != ".xlsx")
             {
@@ -222,125 +207,12 @@ namespace CIDES.Controllers
                 return View(modelo);
             }
 
-            var alumnos = new List<Alumno>();
-            var errores = new List<string>();
-            var dnisArchivo = new HashSet<string>();
+            LecturaExcelAlumnos lectura;
 
             try
             {
                 using var stream = modelo.Archivo.OpenReadStream();
-                using var workbook = new XLWorkbook(stream);
-
-                var hoja = workbook.Worksheet(1);
-
-                // Validar encabezados
-                string dniHeader = hoja.Cell(1, 1).GetString().Trim();
-                string nombresHeader = hoja.Cell(1, 2).GetString().Trim();
-                string apellidosHeader = hoja.Cell(1, 3).GetString().Trim();
-
-                if (!dniHeader.Equals("DNI", StringComparison.OrdinalIgnoreCase) ||
-                    !nombresHeader.Equals("Nombres", StringComparison.OrdinalIgnoreCase) ||
-                    !apellidosHeader.Equals("Apellidos", StringComparison.OrdinalIgnoreCase))
-                {
-                    ModelState.AddModelError("Archivo",
-                        "Los encabezados deben ser: DNI, Nombres y Apellidos.");
-                    return View(modelo);
-                }
-
-                var ultimaFila = hoja.LastRowUsed()?.RowNumber() ?? 1;
-
-                if (ultimaFila < 2)
-                {
-                    ModelState.AddModelError("Archivo",
-                        "El archivo no contiene alumnos.");
-                    return View(modelo);
-                }
-
-                for (int fila = 2; fila <= ultimaFila; fila++)
-                {
-                    string dni = hoja.Cell(fila, 1).GetFormattedString().Trim();
-                    string nombres = hoja.Cell(fila, 2).GetString().Trim();
-                    string apellidos = hoja.Cell(fila, 3).GetString().Trim();
-
-                    // Ignorar filas completamente vacías
-                    if (string.IsNullOrWhiteSpace(dni) &&
-                        string.IsNullOrWhiteSpace(nombres) &&
-                        string.IsNullOrWhiteSpace(apellidos))
-                        continue;
-
-                    bool filaValida = true;
-
-                    if (!Regex.IsMatch(dni, @"^\d{8}$"))
-                    {
-                        errores.Add($"Fila {fila}: el DNI debe contener 8 dígitos.");
-                        filaValida = false;
-                    }
-
-                    if (string.IsNullOrWhiteSpace(nombres) ||
-                        !Regex.IsMatch(nombres, @"^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$") ||
-                        nombres.Length > 100)
-                    {
-                        errores.Add($"Fila {fila}: nombres inválidos.");
-                        filaValida = false;
-                    }
-
-                    if (string.IsNullOrWhiteSpace(apellidos) ||
-                        !Regex.IsMatch(apellidos, @"^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$") ||
-                        apellidos.Length > 100)
-                    {
-                        errores.Add($"Fila {fila}: apellidos inválidos.");
-                        filaValida = false;
-                    }
-
-                    if (!filaValida)
-                        continue;
-
-                    if (!dnisArchivo.Add(dni))
-                    {
-                        errores.Add($"Fila {fila}: el DNI {dni} está repetido en el Excel.");
-                        continue;
-                    }
-
-                    bool dniExiste = await _context.Alumnos
-                        .AnyAsync(a => a.DNI == dni);
-
-                    if (dniExiste)
-                    {
-                        errores.Add($"Fila {fila}: el DNI {dni} ya está registrado.");
-                        continue;
-                    }
-
-                    alumnos.Add(new Alumno
-                    {
-                        DNI = dni,
-                        Nombres = nombres,
-                        Apellidos = apellidos,
-                        IdGradoSeccion = modelo.IdGradoSeccion,
-                        Estado = true
-                    });
-                }
-
-                if (alumnos.Count == 0 && errores.Count == 0)
-                    errores.Add("No se encontraron registros para importar.");
-
-                if (errores.Count > 0)
-                {
-                    ViewBag.Errores = errores;
-                    return View(modelo);
-                }
-
-                await using var transaccion =
-                    await _context.Database.BeginTransactionAsync();
-
-                _context.Alumnos.AddRange(alumnos);
-                await _context.SaveChangesAsync();
-
-                await transaccion.CommitAsync();
-
-                TempData["Mensaje"] =
-                    $"Se importaron {alumnos.Count} alumnos correctamente.";
-
-                return RedirectToAction(nameof(Index));
+                lectura = _importador.Leer(stream);
             }
             catch (Exception)
             {
@@ -348,16 +220,115 @@ namespace CIDES.Controllers
                     "No se pudo procesar el archivo. Verifique que sea un Excel válido.");
                 return View(modelo);
             }
+
+            if (lectura.ErrorFormato != null)
+            {
+                ModelState.AddModelError("Archivo", lectura.ErrorFormato);
+                return View(modelo);
+            }
+
+            var alumnos = new List<Alumno>();
+            var errores = new List<string>();
+            var dnisArchivo = new HashSet<string>();
+
+            var dnisExistentes = (await _context.Alumnos
+                    .Select(a => a.DNI)
+                    .ToListAsync())
+                .ToHashSet();
+
+            foreach (var f in lectura.Filas)
+            {
+                // Ignorar filas completamente vacías
+                if (string.IsNullOrWhiteSpace(f.DNI) &&
+                    string.IsNullOrWhiteSpace(f.Nombres) &&
+                    string.IsNullOrWhiteSpace(f.Apellidos))
+                    continue;
+
+                bool filaValida = true;
+
+                if (!Regex.IsMatch(f.DNI, @"^\d{8}$"))
+                {
+                    errores.Add($"Fila {f.Fila}: el DNI debe contener 8 dígitos.");
+                    filaValida = false;
+                }
+
+                if (string.IsNullOrWhiteSpace(f.Nombres) ||
+                    !Regex.IsMatch(f.Nombres, @"^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$") ||
+                    f.Nombres.Length > 100)
+                {
+                    errores.Add($"Fila {f.Fila}: nombres vacíos o inválidos.");
+                    filaValida = false;
+                }
+
+                if (string.IsNullOrWhiteSpace(f.Apellidos) ||
+                    !Regex.IsMatch(f.Apellidos, @"^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$") ||
+                    f.Apellidos.Length > 100)
+                {
+                    errores.Add($"Fila {f.Fila}: apellidos vacíos o inválidos.");
+                    filaValida = false;
+                }
+
+                if (!filaValida)
+                    continue;
+
+                if (!dnisArchivo.Add(f.DNI))
+                {
+                    errores.Add($"Fila {f.Fila}: el DNI {f.DNI} está repetido en el Excel.");
+                    continue;
+                }
+
+                if (dnisExistentes.Contains(f.DNI))
+                {
+                    errores.Add($"Fila {f.Fila}: el DNI {f.DNI} ya está registrado.");
+                    continue;
+                }
+
+                alumnos.Add(new Alumno
+                {
+                    DNI = f.DNI,
+                    Nombres = f.Nombres,
+                    Apellidos = f.Apellidos,
+                    IdGradoSeccion = modelo.IdGradoSeccion,
+                    Estado = true
+                });
+            }
+
+            if (alumnos.Count == 0 && errores.Count == 0)
+                errores.Add("No se encontraron registros para importar.");
+
+            // RF05 – flujo alternativo: con errores se detiene la importación
+            if (errores.Count > 0)
+            {
+                ViewBag.Errores = errores;
+                return View(modelo);
+            }
+
+            await using var transaccion =
+                await _context.Database.BeginTransactionAsync();
+
+            _context.Alumnos.AddRange(alumnos);
+            await _context.SaveChangesAsync();
+
+            await transaccion.CommitAsync();
+
+            TempData["Mensaje"] =
+                $"Se importaron {alumnos.Count} alumnos correctamente.";
+
+            return VolverASeccion(modelo.IdGradoSeccion);
         }
 
+        // ===================== Auxiliares =====================
+
+        private IActionResult VolverASeccion(int idGradoSeccion) =>
+            RedirectToAction("Index", "Institucion", new { idGradoSeccion });
+
+        private Task<bool> SeccionValidaAsync(int idGradoSeccion) =>
+            _context.GradosSecciones.AnyAsync(g =>
+                g.IdGradoSeccion == idGradoSeccion &&
+                g.Estado &&
+                g.Institucion!.Estado);
 
         private async Task CargarGradosSecciones(int? seleccionada = null)
-        {
-            ViewBag.GradosSecciones = await ObtenerGradosSecciones(seleccionada);
-        }
-
-        private async Task<SelectList> ObtenerGradosSecciones(
-            int? seleccionada = null)
         {
             var lista = await _context.GradosSecciones
                 .Include(g => g.Institucion)
@@ -368,13 +339,13 @@ namespace CIDES.Controllers
                 .Select(g => new
                 {
                     g.IdGradoSeccion,
-                    Nombre = g.Grado + " - " + g.Seccion
-                        + " (" + g.Institucion!.Nombre + ")"
+                    Nombre = g.Grado + " " + g.Seccion,
+                    Institucion = g.Institucion!.Nombre
                 })
                 .ToListAsync();
 
-            return new SelectList(
-                lista, "IdGradoSeccion", "Nombre", seleccionada);
+            ViewBag.GradosSecciones = new SelectList(
+                lista, "IdGradoSeccion", "Nombre", seleccionada, "Institucion");
         }
     }
 }

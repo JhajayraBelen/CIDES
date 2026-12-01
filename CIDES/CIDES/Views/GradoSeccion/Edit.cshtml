@@ -1,39 +1,41 @@
 ﻿@model CIDES.ViewModels.GradoSeccionVM
-
 @{
     ViewData["Title"] = "Editar grado y sección";
 }
 
-<div class="container mt-4">
-    <h2>Editar grado y sección</h2>
+<div class="panel form-card">
+    <h3 class="panel-title mb-1">Grado y sección</h3>
+    <p class="panel-sub mb-3">Ejemplo: 3° "A". El sistema avisa si la sección ya existe en la institución.</p>
 
     <form asp-action="Edit" asp-route-id="@ViewBag.IdGradoSeccion" method="post">
-        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
 
-        <div class="mb-3">
-            <label asp-for="IdInstitucion" class="form-label">Institución</label>
-            <select asp-for="IdInstitucion" asp-items="ViewBag.Instituciones" class="form-select">
-                <option value="">Seleccione una institución</option>
-            </select>
-            <span asp-validation-for="IdInstitucion" class="text-danger"></span>
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="IdInstitucion" class="form-label">Institución educativa</label>
+                <select asp-for="IdInstitucion" asp-items="ViewBag.Instituciones" class="form-select">
+                    <option value="">Seleccione una institución</option>
+                </select>
+                <span asp-validation-for="IdInstitucion"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Grado" class="form-label">Grado</label>
+                <select asp-for="Grado" asp-items="ViewBag.Grados" class="form-select">
+                    <option value="">Seleccione un grado</option>
+                </select>
+                <span asp-validation-for="Grado"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Seccion" class="form-label">Sección</label>
+                <input asp-for="Seccion" class="form-control" maxlength="10" placeholder="Ej. A" />
+                <span asp-validation-for="Seccion"></span>
+            </div>
         </div>
 
-        <div class="mb-3">
-            <label asp-for="Grado" class="form-label">Grado</label>
-            <select asp-for="Grado" asp-items="ViewBag.Grados" class="form-select">
-                <option value="">Seleccione un grado</option>
-            </select>
-            <span asp-validation-for="Grado" class="text-danger"></span>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+            <a asp-action="Index" asp-route-idInstitucion="@Model?.IdInstitucion" class="btn btn-outline-gs">Cancelar</a>
         </div>
-
-        <div class="mb-3">
-            <label asp-for="Seccion" class="form-label">Sección</label>
-            <input asp-for="Seccion" class="form-control" maxlength="10" />
-            <span asp-validation-for="Seccion" class="text-danger"></span>
-        </div>
-
-        <button type="submit" class="btn btn-primary">Guardar cambios</button>
-        <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
     </form>
 </div>
 

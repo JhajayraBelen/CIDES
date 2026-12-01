@@ -1,47 +1,35 @@
 ﻿@model CIDES.ViewModels.CRASPVM
-
 @{
     ViewData["Title"] = "Registrar CRASP";
 }
 
-<div class="container mt-4">
-
-    <h2>Registrar CRASP</h2>
+<div class="panel form-card">
+    <h3 class="panel-title mb-1">Nuevo CRASP</h3>
+    <p class="panel-sub mb-3">Si adjunta el documento ahora, el CRASP queda como entregado; si no, queda pendiente.</p>
 
     <form asp-action="Create" method="post" enctype="multipart/form-data">
-
-        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
 
         <div class="mb-3">
-            <label asp-for="IdVoluntario" class="form-label"></label>
-            <select asp-for="IdVoluntario"
-                    asp-items="ViewBag.Voluntarios"
-                    class="form-select">
+            <label asp-for="IdVoluntario" class="form-label">Voluntario</label>
+            <select asp-for="IdVoluntario" asp-items="ViewBag.Voluntarios" class="form-select">
                 <option value="">Seleccione un voluntario</option>
             </select>
-            <span asp-validation-for="IdVoluntario" class="text-danger"></span>
+            <span asp-validation-for="IdVoluntario"></span>
         </div>
 
         <div class="mb-3">
-            <label asp-for="Archivo" class="form-label"></label>
-            <input asp-for="Archivo"
-                   type="file"
-                   accept=".pdf,application/pdf"
-                   class="form-control" />
-            <span asp-validation-for="Archivo" class="text-danger"></span>
-            <small class="text-muted">Solo PDF. Tamaño máximo: 5 MB.</small>
+            <label asp-for="Archivo" class="form-label">Documento CRASP (opcional)</label>
+            <input asp-for="Archivo" type="file" accept=".pdf,application/pdf" class="form-control" />
+            <span asp-validation-for="Archivo"></span>
+            <div class="form-text">Solo PDF. Tamaño máximo: 5 MB.</div>
         </div>
 
-        <button type="submit" class="btn btn-primary">
-            Registrar
-        </button>
-
-        <a asp-action="Index" class="btn btn-secondary">
-            Volver
-        </a>
-
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Registrar CRASP</button>
+            <a asp-action="Index" class="btn btn-outline-gs">Cancelar</a>
+        </div>
     </form>
-
 </div>
 
 @section Scripts {

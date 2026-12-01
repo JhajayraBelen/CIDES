@@ -31,8 +31,38 @@ namespace CIDES.ViewModels
         [Required(ErrorMessage = "Seleccione un rol.")]
         public string Rol { get; set; } = string.Empty;
 
-         public int? IdVoluntario { get; set; }
+        public int? IdVoluntario { get; set; }
 
         public int? IdInstitucion { get; set; }
+
+        /// <summary>Nombre del rol tal como se muestra en la interfaz.</summary>
+        public static string RolVisible(string? rol) => rol switch
+        {
+            "Administrador" => "Jefa",
+            "Coordinador" => "Junta directiva",
+            "Encargado" => "Encargado",
+            "Ponente" => "Ponente",
+            _ => rol ?? ""
+        };
+
+        /// <summary>Descripción del rol en el encabezado.</summary>
+        public static string RolEncabezado(string? rol) => rol switch
+        {
+            "Administrador" => "Jefa",
+            "Coordinador" => "Junta directiva",
+            "Encargado" => "Encargado de institución",
+            "Ponente" => "Gestor / ponente",
+            _ => rol ?? ""
+        };
+
+        public static string TagRol(string? rol) => rol switch
+        {
+            "Administrador" => "tag tag-ok",
+            "Coordinador" => "tag tag-info",
+            "Encargado" => "tag tag-neutral",
+            "Ponente" => "tag tag-warn",
+            _ => "tag"
+        };
     }
+
 }

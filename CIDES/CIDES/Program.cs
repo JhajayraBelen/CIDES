@@ -1,5 +1,6 @@
 using CIDES.Data;
 using CIDES.Models;
+using CIDES.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -15,6 +16,14 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 // Hash de contraseñas
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
+
+// Servicios de documentos (inyección de dependencias)
+// Strategy: un exportador por formato; ReporteController elige según el formato pedido.
+builder.Services.AddSingleton<IExportadorReporte, ExportadorExcel>();
+builder.Services.AddSingleton<IExportadorReporte, ExportadorPdf>();
+// Singleton: una sola instancia de la plantilla de cartas
+builder.Services.AddSingleton<IGeneradorCartaPdf, GeneradorCartaPdf>();
+builder.Services.AddScoped<IImportadorAlumnos, ImportadorAlumnosExcel>();
 
 // Autenticación mediante Cookies
 builder.Services.AddAuthentication(

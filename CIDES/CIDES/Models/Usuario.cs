@@ -8,7 +8,7 @@ namespace CIDES.Models
         [Key, DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int IdUsuario { get; set; }
 
-        [Required,StringLength(100)]
+        [Required, StringLength(100)]
         public string Nombres { get; set; } = string.Empty;
 
         [Required, StringLength(100)]

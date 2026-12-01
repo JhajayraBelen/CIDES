@@ -1,167 +1,167 @@
-﻿@model IEnumerable<CIDES.Models.Asistencia>
-
+﻿@model CIDES.ViewModels.AsistenciaPanelVM
+@using CIDES.ViewModels
 @{
-    ViewData["Title"] = "Registro de asistencia";
+    ViewData["Title"] = Model.EsPonente ? "Registro de mi entrada y salida" : "Registro de entrada y salida";
+    bool esHoy = Model.Fecha == DateTime.Today;
 }
 
-<div class="container mt-4">
+<form method="get" asp-action="Index" class="filters">
+    <div class="filter">
+        <label class="form-label" for="idInstitucion">Institución educativa</label>
+        @if (Model.PuedeElegirInstitucion)
+        {
+            <select class="form-select" id="idInstitucion" name="idInstitucion" onchange="this.form.submit()">
+                @foreach (var i in Model.Instituciones)
+                {
+                    <option value="@i.Id" selected="@(i.Id == Model.IdInstitucion)">@i.Texto</option>
+                }
+            </select>
+        }
+        else
+        {
+            <input class="form-control" id="idInstitucion" value="@Model.NombreInstitucion" readonly />
+        }
+    </div>
+    <div class="filter">
+        <label class="form-label" for="fecha">Fecha</label>
+        <input class="form-control" type="date" id="fecha" name="fecha" value="@Model.Fecha.ToString("yyyy-MM-dd")"
+               max="@DateTime.Today.ToString("yyyy-MM-dd")" onchange="this.form.submit()" />
+    </div>
+    <div class="ms-auto">
+        <div class="kpi py-2 px-3 d-flex align-items-center gap-3">
+            <span class="kpi-label mb-0">Horas cumplidas esta semana</span>
+            <span class="fw-bold fs-5">@HorasVoluntarioVM.Formato(Model.HorasSemana)</span>
+        </div>
+    </div>
+</form>
 
-    <h2>Registro de asistencia</h2>
+@if (Model.Errores.Any())
+{
+    <div class="alert alert-danger">
+        <strong>No se guardó la asistencia.</strong> Corrija lo siguiente:
+        <ul class="mb-0 mt-1">
+            @foreach (var e in Model.Errores)
+            {
+                <li>@e</li>
+            }
+        </ul>
+    </div>
+}
 
-    <p class="text-muted">
-        Control de ingresos y salidas de voluntarios.
-    </p>
+<form asp-action="Guardar" method="post" class="panel grow d-flex flex-column">
+    <input type="hidden" name="fecha" value="@Model.Fecha.ToString("yyyy-MM-dd")" />
+    <input type="hidden" name="idInstitucion" value="@Model.IdInstitucion" />
 
-    @if (TempData["Mensaje"] != null)
+    <div class="panel-head">
+        <div>
+            <h3 class="panel-title">@SesionProgramada.Dia(Model.Fecha.DayOfWeek) @Model.Fecha.ToString("dd/MM/yyyy")</h3>
+            <p class="panel-sub">Escriba la hora de entrada y de salida de cada sesión. Las horas se calculan solas.</p>
+        </div>
+    </div>
+
+    @if (!Model.Sesiones.Any())
     {
-        <div class="alert alert-success">
-            @TempData["Mensaje"]
+        <div class="empty-state">
+            <i class="bi bi-calendar2-x"></i>
+            No hay sesiones programadas para este día.
         </div>
     }
-
-    @if (TempData["Error"] != null)
+    else
     {
-        <div class="alert alert-danger">
-            @TempData["Error"]
+        <div class="scroll-x">
+            <table class="table-gs">
+                <thead>
+                    <tr>
+                        @if (Model.PuedeJustificar)
+                        {
+                            <th style="width:36px"><input type="checkbox" class="form-check-input" id="marcarTodos" aria-label="Seleccionar todas" /></th>
+                        }
+                        <th>Gestor o ponente</th>
+                        <th>Sección</th>
+                        <th>Horario</th>
+                        <th>Entrada</th>
+                        <th>Salida</th>
+                        <th>Estado</th>
+                        <th>Horas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.Sesiones.Count; i++)
+                    {
+                        var s = Model.Sesiones[i];
+                        var h = s.Horario;
+                        var v = h.Asignacion!.Voluntario!;
+                        <tr>
+                            @if (Model.PuedeJustificar)
+                            {
+                                <td><input type="checkbox" class="form-check-input fila-check" name="registros[@i].Seleccionado" value="true" aria-label="Seleccionar" /></td>
+                            }
+                            <td>
+                                <input type="hidden" name="registros[@i].IdHorario" value="@h.IdHorario" />
+                                <span class="fw-semi">@v.Nombres @v.Apellidos</span>
+                                <div class="muted" style="font-size:.76rem">@v.Rol@(Model.EsPonente ? " · " + h.Asignacion.Institucion?.Nombre : "")</div>
+                            </td>
+                            <td>@GradoSeccionVM.Texto(h.Asignacion.GradoSeccion)</td>
+                            <td class="text-nowrap">@HorarioVM.Rango(h.HoraInicio, h.HoraFin)</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-1">
+                                    <input type="time" class="form-control time-input" name="registros[@i].Entrada" value="@Model.EntradaDe(s)" aria-label="Hora de entrada" />
+                                    @if (esHoy)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-gs px-2 btn-ahora" title="Poner la hora actual">Ahora</button>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-1">
+                                    <input type="time" class="form-control time-input" name="registros[@i].Salida" value="@Model.SalidaDe(s)" aria-label="Hora de salida" />
+                                    @if (esHoy)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-gs px-2 btn-ahora" title="Poner la hora actual">Ahora</button>
+                                    }
+                                </div>
+                            </td>
+                            <td><span class="@SesionProgramada.TagEstado(s.Estado)">@SesionProgramada.TextoEstado(s.Estado)</span></td>
+                            <td class="text-nowrap">
+                                @(s.Estado == CIDES.ViewModels.EstadoSesion.EnCurso ? "—" : HorasVoluntarioVM.Formato(s.Horas))
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="panel-footer mt-auto pt-3">
+            <span>
+                La salida no puede ser anterior a la entrada. Una sesión sin salida queda «En curso» (pendiente de cierre).
+            </span>
+            <div class="d-flex gap-2">
+                @if (Model.PuedeJustificar)
+                {
+                    <button type="submit" name="accion" value="justificar" class="btn btn-outline-gs">Marcar justificado</button>
+                }
+                <button type="submit" name="accion" value="guardar" class="btn btn-primary">Guardar asistencia</button>
+            </div>
         </div>
     }
+</form>
 
-    <table class="table table-bordered table-striped">
-        <thead class="table-dark">
-            <tr>
-                <th>Voluntario</th>
-                <th>Institución</th>
-                <th>Fecha</th>
-                <th>Ingreso</th>
-                <th>Salida</th>
-                <th>Acciones</th>
-            </tr>
-        </thead>
+@section Scripts {
+    <script>
+        document.querySelectorAll(".btn-ahora").forEach(function(b) {
+            b.addEventListener("click", function() {
+                const ahora = new Date();
+                const hh = String(ahora.getHours()).padStart(2, "0");
+                const mm = String(ahora.getMinutes()).padStart(2, "0");
+                b.parentElement.querySelector("input[type=time]").value = hh + ":" + mm;
+            });
+        });
 
-        <tbody>
-            @if (!Model.Any())
-            {
-                <tr>
-                    <td colspan="6" class="text-center">
-                        No hay asistencias registradas hoy.
-                    </td>
-                </tr>
-            }
-            else
-            {
-                @foreach (var a in Model)
-                {
-                    <tr>
-                        <td>
-                            @a.Horario?.Asignacion?.Voluntario?.Apellidos,
-                            @a.Horario?.Asignacion?.Voluntario?.Nombres
-                        </td>
-
-                        <td>
-                            @a.Horario?.Asignacion?.Institucion?.Nombre
-                        </td>
-
-                        <td>
-                            @a.Fecha.ToString("dd/MM/yyyy")
-                        </td>
-
-                        <td>
-                            @(a.HoraEntrada?.ToString("hh:mm tt") ?? "Pendiente")
-                        </td>
-
-                        <td>
-                            @(a.HoraSalida?.ToString("hh:mm tt") ?? "Pendiente")
-                        </td>
-
-                        <td>
-                            @if (a.HoraEntrada.HasValue &&
-                                 !a.HoraSalida.HasValue)
-                            {
-                                <form asp-action="RegistrarSalida"
-                                      asp-route-id="@a.IdAsistencia"
-                                      method="post"
-                                      onsubmit="return confirm('¿Registrar la salida?');">
-
-                                    <button type="submit"
-                                            class="btn btn-warning btn-sm">
-                                        Registrar salida
-                                    </button>
-                                </form>
-                            }
-                            else if (a.HoraSalida.HasValue)
-                            {
-                                <span class="badge bg-success">
-                                    Jornada finalizada
-                                </span>
-                            }
-                        </td>
-                    </tr>
-                }
-            }
-        </tbody>
-    </table>
-
-    <hr />
-
-    <h4>Registrar ingreso</h4>
-
-    <table class="table table-bordered">
-        <thead>
-            <tr>
-                <th>Voluntario</th>
-                <th>Institución</th>
-                <th>Horario</th>
-                <th>Acción</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            @{
-                var horarios = ViewBag.Horarios as IEnumerable<CIDES.Models.Horario>;
-            }
-
-            @if (horarios != null && horarios.Any())
-            {
-                @foreach (var h in horarios)
-                {
-                    <tr>
-                        <td>
-                            @h.Asignacion?.Voluntario?.Apellidos,
-                            @h.Asignacion?.Voluntario?.Nombres
-                        </td>
-
-                        <td>
-                            @h.Asignacion?.Institucion?.Nombre
-                        </td>
-
-                        <td>
-                            @h.DiaSemana
-                            @h.HoraInicio.ToString(@"hh\:mm") -
-                            @h.HoraFin.ToString(@"hh\:mm")
-                        </td>
-
-                        <td>
-                            <form asp-action="RegistrarEntrada"
-                                  asp-route-idHorario="@h.IdHorario"
-                                  method="post">
-
-                                <button type="submit"
-                                        class="btn btn-success btn-sm">
-                                    Registrar ingreso
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-            }
-            else
-            {
-                <tr>
-                    <td colspan="4" class="text-center">
-                        No hay horarios activos disponibles.
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-</div>
+        const todos = document.getElementById("marcarTodos");
+        if (todos) {
+            todos.addEventListener("change", function() {
+                document.querySelectorAll(".fila-check").forEach(c => c.checked = todos.checked);
+            });
+        }
+    </script>
+}

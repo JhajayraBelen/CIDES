@@ -1,75 +1,203 @@
-﻿@model IEnumerable<CIDES.Models.AsignacionVoluntario>
-
+﻿@model CIDES.ViewModels.CartasPanelVM
+@using CIDES.ViewModels
 @{
     ViewData["Title"] = "Cartas de presentación";
+    var sel = Model.Seleccionada;
+    var d = Model.Datos;
 }
 
-<div class="container mt-4">
-    <h2>Cartas de presentación</h2>
+<div class="row g-3 grow">
+    <div class="col-xl-7">
+        <div class="panel panel-fill">
+            <div class="panel-head">
+                <div>
+                    <h3 class="panel-title">@(Model.VerTodas ? "Todas las cartas" : $"Cartas del ciclo {Model.Ciclo}")</h3>
+                    <p class="panel-sub">
+                        @Model.Cartas.Count(c => c.Estado == "Generada") por enviar ·
+                        @Model.Cartas.Count(c => c.Estado == "Enviada") enviadas ·
+                        @Model.Cartas.Count(c => c.Estado == "Recibida") recibidas
+                    </p>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalGenerar">
+                    + Generar carta
+                </button>
+            </div>
 
-    <p class="text-muted">
-        Seleccione una asignación para generar su carta de presentación en PDF.
-    </p>
+            <div class="scroll-x">
+                <table class="table-gs">
+                    <thead>
+                        <tr>
+                            <th>Institución educativa</th>
+                            <th>Voluntario</th>
+                            <th>Fecha</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Cartas.Any())
+                        {
+                            <tr><td colspan="5" class="empty">Aún no hay cartas en este ciclo. Use «Generar carta».</td></tr>
+                        }
+                        @foreach (var c in Model.Cartas)
+                        {
+                            var fecha = c.Estado == "Recibida" ? c.FechaRecepcion
+                                      : c.Estado == "Enviada" ? c.FechaEnvio
+                                      : c.FechaGeneracion;
+                            <tr class="@(sel?.IdCarta == c.IdCarta ? "row-selected" : "")">
+                                <td>
+                                    <a class="text-reset fw-semi" asp-action="Index" asp-route-id="@c.IdCarta" asp-route-todas="@(Model.VerTodas ? "true" : null)">@c.Asignacion?.Institucion?.Nombre</a>
+                                </td>
+                                <td>@c.Asignacion?.Voluntario?.Nombres @c.Asignacion?.Voluntario?.Apellidos</td>
+                                <td>@fecha?.ToString("dd/MM/yyyy")</td>
+                                <td><span class="@CartasPanelVM.TagEstado(c.Estado)">@c.Estado</span></td>
+                                <td class="actions">
+                                    @if (c.Estado == "Generada")
+                                    {
+                                        <form asp-action="ActualizarEstado" method="post">
+                                            <input type="hidden" name="id" value="@c.IdCarta" />
+                                            <input type="hidden" name="estado" value="Enviada" />
+                                            <button type="submit" class="link-action">Marcar enviada</button>
+                                        </form>
+                                    }
+                                    else if (c.Estado == "Enviada")
+                                    {
+                                        <form asp-action="ActualizarEstado" method="post">
+                                            <input type="hidden" name="id" value="@c.IdCarta" />
+                                            <input type="hidden" name="estado" value="Recibida" />
+                                            <button type="submit" class="link-action">Marcar recibida</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <a class="link-action" asp-action="Pdf" asp-route-id="@c.IdCarta">Descargar PDF</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
 
-    <table class="table table-bordered table-striped">
-        <thead class="table-dark">
-            <tr>
-                <th>Voluntario</th>
-                <th>DNI</th>
-                <th>Rol</th>
-                <th>Institución</th>
-                <th>Grado y sección</th>
-                <th>Acción</th>
-            </tr>
-        </thead>
+            <div class="panel-footer">
+                <span>Secuencia: Generada → Enviada → Recibida. Cada cambio guarda su fecha.</span>
+                @if (Model.VerTodas)
+                {
+                    <a class="panel-link" asp-action="Index">Ver solo el ciclo @Model.Ciclo</a>
+                }
+                else
+                {
+                    <a class="panel-link" asp-action="Index" asp-route-todas="true">Ver ciclos anteriores</a>
+                }
+            </div>
+        </div>
+    </div>
 
-        <tbody>
-            @if (!Model.Any())
+    <div class="col-xl-5">
+        <div class="panel panel-fill d-flex flex-column">
+            <h3 class="panel-title mb-3">Vista previa</h3>
+
+            @if (sel == null || d == null)
             {
-                <tr>
-                    <td colspan="6" class="text-center">
-                        No hay asignaciones activas disponibles.
-                    </td>
-                </tr>
+                <div class="empty-state"><i class="bi bi-file-earmark-text"></i>Seleccione o genere una carta para verla aquí.</div>
             }
             else
             {
-                @foreach (var a in Model)
-                {
-                    <tr>
-                        <td>
-                            @a.Voluntario?.Apellidos,
-                            @a.Voluntario?.Nombres
-                        </td>
+                <div class="letter">
+                    <div class="org">Gerencia de Sostenibilidad</div>
+                    <div class="date">@d.Ciudad, @CartasPanelVM.FechaLarga(d.Fecha)</div>
+                    <p>
+                        Señor(a)<br />
+                        <strong>@d.Director</strong><br />
+                        <strong>Director(a) de la @d.Institucion</strong><br />
+                        @d.Direccion<br />
+                        Presente.-
+                    </p>
+                    <p><strong>Asunto: Carta de presentación</strong></p>
+                    <p>De nuestra consideración:</p>
+                    <p>
+                        Por medio de la presente, la Gerencia de Sostenibilidad presenta a
+                        <strong>@d.Voluntario</strong>, identificado(a) con DNI <strong>@d.DNI</strong>,
+                        quien participará como <strong>@d.Rol.ToLower()</strong> en los talleres y programas de
+                        emprendimiento que se desarrollarán con los estudiantes de su institución@(d.Seccion != null ? ", en el grado y sección " : "")<strong>@d.Seccion</strong>,
+                        durante el ciclo @d.Ciclo.
+                    </p>
+                    <p>Agradecemos de antemano las facilidades brindadas para el desarrollo de sus actividades.</p>
+                    <div class="sign">
+                        Atentamente,<br /><br />
+                        <strong>@d.NombreJefa</strong><br />
+                        Jefa de la Gerencia de Sostenibilidad
+                    </div>
+                </div>
 
-                        <td>@a.Voluntario?.DNI</td>
-
-                        <td>@a.Voluntario?.Rol</td>
-
-                        <td>@a.Institucion?.Nombre</td>
-
-                        <td>
-                            @if (a.GradoSeccion != null)
-                            {
-                                @($"{a.GradoSeccion.Grado} - {a.GradoSeccion.Seccion}")
-                            }
-                            else
-                            {
-                                <span>No aplica</span>
-                            }
-                        </td>
-
-                        <td>
-                            <a asp-action="Generar"
-                               asp-route-id="@a.IdAsignacion"
-                               class="btn btn-danger btn-sm"
-                               target="_blank">
-                                Generar PDF
-                            </a>
-                        </td>
-                    </tr>
-                }
+                <div class="d-flex gap-2 mt-3">
+                    <a class="btn btn-outline-gs flex-fill" asp-action="Pdf" asp-route-id="@sel.IdCarta">
+                        <i class="bi bi-download"></i> Descargar PDF
+                    </a>
+                    @if (sel.Estado != "Recibida")
+                    {
+                        var siguiente = sel.Estado == "Generada" ? "Enviada" : "Recibida";
+                        <form asp-action="ActualizarEstado" method="post" class="flex-fill">
+                            <input type="hidden" name="id" value="@sel.IdCarta" />
+                            <input type="hidden" name="estado" value="@siguiente" />
+                            <button type="submit" class="btn btn-primary w-100">Marcar @siguiente.ToLower()</button>
+                        </form>
+                    }
+                </div>
+                <p class="panel-note mb-0">
+                    Generada el @sel.FechaGeneracion.ToString("dd/MM/yyyy")
+                    @if (sel.FechaEnvio.HasValue)
+                    {
+                        <text>· Enviada el @sel.FechaEnvio.Value.ToString("dd/MM/yyyy")</text>
+                    }
+                    @if (sel.FechaRecepcion.HasValue)
+                    {
+                        <text>· Recibida el @sel.FechaRecepcion.Value.ToString("dd/MM/yyyy")</text>
+                    }
+                </p>
             }
-        </tbody>
-    </table>
+        </div>
+    </div>
+</div>
+
+@* ---------- Modal: generar carta ---------- *@
+<div class="modal fade" id="modalGenerar" tabindex="-1" aria-labelledby="tituloGenerar" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" asp-action="Generar" method="post">
+            <div class="modal-header">
+                <h5 class="modal-title fs-6 fw-bold" id="tituloGenerar">Generar carta de presentación</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                @if (!Model.AsignacionesDisponibles.Any())
+                {
+                    <p class="muted mb-0">Todos los voluntarios asignados ya tienen carta en el ciclo @Model.Ciclo.</p>
+                }
+                else
+                {
+                    <label class="form-label" for="idAsignacion">Voluntario e institución</label>
+                    <select class="form-select" id="idAsignacion" name="idAsignacion" required>
+                        <option value="">Seleccione</option>
+                        @foreach (var grupo in Model.AsignacionesDisponibles.GroupBy(a => a.Dato))
+                        {
+                            <optgroup label="@grupo.Key">
+                                @foreach (var a in grupo)
+                                {
+                                    <option value="@a.Id">@a.Texto</option>
+                                }
+                            </optgroup>
+                        }
+                    </select>
+                    <div class="form-text">La carta toma automáticamente los datos de la institución y su director(a).</div>
+                }
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-gs" data-bs-dismiss="modal">Cancelar</button>
+                @if (Model.AsignacionesDisponibles.Any())
+                {
+                    <button type="submit" class="btn btn-primary">Generar carta</button>
+                }
+            </div>
+        </form>
+    </div>
 </div>

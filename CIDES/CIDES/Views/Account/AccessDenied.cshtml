@@ -2,12 +2,13 @@
     ViewData["Title"] = "Acceso denegado";
 }
 
-<div class="container text-center mt-5">
-    <h2>Acceso denegado</h2>
-    <p>No tienes permisos para acceder a esta sección.</p>
-    <a asp-controller="Home"
-       asp-action="Index"
-       class="btn btn-primary">
-        Volver al inicio
-    </a>
+<div class="panel">
+    <div class="empty-state">
+        <i class="bi bi-shield-lock"></i>
+        No tiene permisos para acceder a esta sección.<br />
+        Cada usuario solo puede usar las opciones de su rol.
+        <div class="mt-3">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-sm">Volver al inicio</a>
+        </div>
+    </div>
 </div>

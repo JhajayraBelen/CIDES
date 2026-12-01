@@ -1,141 +1,155 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@using CIDES.ViewModels
+@{
+    var controlador = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var accion = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    string Activo(params string[] controladores) =>
+        controladores.Contains(controlador, StringComparer.OrdinalIgnoreCase) ? "active" : "";
+
+    string ActivoAccion(string c, string a) =>
+        string.Equals(controlador, c, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(accion, a, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+
+    bool esJefa = User.IsInRole("Administrador");
+    bool esJunta = User.IsInRole("Coordinador");
+    bool esEncargado = User.IsInRole("Encargado");
+    bool esPonente = User.IsInRole("Ponente");
+
+    string rol = esJefa ? "Administrador" : esJunta ? "Coordinador" : esEncargado ? "Encargado" : esPonente ? "Ponente" : "";
+    string nombre = (User.Identity?.Name ?? "").Trim().Split(' ')[0];
+    string titulo = ViewData["Titulo"] as string ?? ViewData["Title"] as string ?? "";
+}
+<!DOCTYPE html>
+<html lang="es">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - CIDES</title>
-    <script type="importmap"></script>
+    <title>@ViewData["Title"] · Gerencia de Sostenibilidad</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/CIDES.styles.css" asp-append-version="true" />
-    <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">CIDES</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+    <div class="app-shell">
+        <div class="sidebar-wrap">
+            <aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Menú principal">
+                <div class="offcanvas-body">
+                    <div class="sidebar-brand">
+                        <span>Gerencia de<br />Sostenibilidad</span>
+                        <button type="button" class="btn-close btn-close-white ms-auto d-lg-none"
+                                data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Cerrar"></button>
+                    </div>
+
+                    <nav class="sidebar-nav">
+                        @if (esJefa || esJunta)
                         {
-                            <li class="nav-item">
-                                <form asp-controller="Account" asp-action="Logout" method="post">
-                                    <button type="submit" class="btn btn-outline-danger ms-2">
-                                        Cerrar sesión
-                                    </button>
-                                </form>
-                            </li>
-                        }
-                        <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               asp-controller="GradoSeccion"
-                               asp-action="Index">
-                                Grados y secciones
+                            <a class="@Activo("Dashboard", "Home")" asp-controller="Dashboard" asp-action="Index">
+                                Panel principal
                             </a>
-                        </li>
-                        @if (User.IsInRole("Administrador") || User.IsInRole("Coordinador"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controSigamos ller="Alumno"
-                                   asp-action="Index">
-                                    Alumnos
-                                </a>
-                            </li>
-                        }
-                        @if (User.IsInRole("Administrador") || User.IsInRole("Coordinador"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="Voluntario"
-                                   asp-action="Index">
-                                    Voluntarios
-                                </a>
-                            </li>
-                        }
-                        @if (User.IsInRole("Administrador") || User.IsInRole("Coordinador"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="Asignacion"
-                                   asp-action="Index">
-                                    Asignaciones
-                                </a>
-                            </li>
-                        }
-                        <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               asp-controller="Horario"
-                               asp-action="Index">
+                            <a class="@Activo("Institucion", "Alumno", "GradoSeccion")" asp-controller="Institucion" asp-action="Index">
+                                Instituciones y alumnos
+                            </a>
+                            <a class="@Activo("Voluntario", "Asignacion")" asp-controller="Voluntario" asp-action="Index">
+                                Voluntarios
+                            </a>
+                            <a class="@Activo("Horario")" asp-controller="Horario" asp-action="Index">
                                 Horarios
                             </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               asp-controller="Carta"
-                               asp-action="Index">
+                            <a class="@Activo("Carta")" asp-controller="Carta" asp-action="Index">
                                 Cartas de presentación
                             </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               asp-controller="Carta"
-                               asp-action="Seguimiento">
-                                Seguimiento de cartas
+                            <a class="@Activo("CRASP")" asp-controller="CRASP" asp-action="Index">
+                                CRASP
                             </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               asp-controller="Asistencia"
-                               asp-action="Index">
+                            @if (esJefa)
+                            {
+                                <a class="@Activo("Usuario")" asp-controller="Usuario" asp-action="Index">
+                                    Usuarios y roles
+                                </a>
+                            }
+
+                            <div class="sidebar-section">Seguimiento</div>
+                            <a class="@Activo("Asistencia")" asp-controller="Asistencia" asp-action="Index">
                                 Asistencia
                             </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               asp-controller="Reporte"
-                               asp-action="Index">
+                            <a class="@Activo("Reporte")" asp-controller="Reporte" asp-action="Index">
                                 Reportes
                             </a>
-                        </li>
-                        @if (User.IsInRole("Administrador") || User.IsInRole("Coordinador"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link"
-                                   asp-controller="Dashboard"
-                                   asp-action="Index">
-                                    Panel principal
-                                </a>
-                            </li>
                         }
-                    </ul>
+                        else if (esEncargado)
+                        {
+                            <a class="@ActivoAccion("Encargado", "Index")" asp-controller="Encargado" asp-action="Index">
+                                Inicio
+                            </a>
+                            <a class="@ActivoAccion("Encargado", "MiInstitucion")" asp-controller="Encargado" asp-action="MiInstitucion">
+                                Mi institución
+                            </a>
+                            <a class="@Activo("Asistencia")" asp-controller="Asistencia" asp-action="Index">
+                                Registrar asistencia
+                            </a>
+                        }
+                        else if (esPonente)
+                        {
+                            <a class="@Activo("Asistencia")" asp-controller="Asistencia" asp-action="Index">
+                                Registrar asistencia
+                            </a>
+                        }
+                    </nav>
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <form class="sidebar-footer" asp-controller="Account" asp-action="Logout" method="post">
+                            <button type="submit">Cerrar sesión</button>
+                        </form>
+                    }
                 </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
+            </aside>
+        </div>
+
+        <div class="app-main">
+            <header class="topbar">
+                <button class="topbar-toggle d-lg-none" type="button" data-bs-toggle="offcanvas"
+                        data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Abrir menú">
+                    &#9776;
+                </button>
+                <h1>@titulo</h1>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="topbar-user">@nombre · @UsuarioVM.RolEncabezado(rol)</div>
+                }
+            </header>
+
+            <main class="content" role="main">
+                @if (TempData["Mensaje"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="bi bi-check-circle me-1"></i> @TempData["Mensaje"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="bi bi-exclamation-triangle me-1"></i> @TempData["Error"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                    </div>
+                }
+                @if (TempData["Aviso"] != null)
+                {
+                    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                        <i class="bi bi-info-circle me-1"></i> @TempData["Aviso"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                    </div>
+                }
+
+                @RenderBody()
+            </main>
+        </div>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - CIDES - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

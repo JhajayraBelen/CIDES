@@ -3,7 +3,6 @@ using CIDES.Models;
 using CIDES.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace CIDES.Controllers
@@ -31,10 +30,10 @@ namespace CIDES.Controllers
             return View(asignaciones);
         }
 
-        public async Task<IActionResult> Create()
+        public async Task<IActionResult> Create(int? idVoluntario)
         {
             await CargarListas();
-            return View();
+            return View(new AsignacionVM { IdVoluntario = idVoluntario ?? 0 });
         }
 
         [HttpPost]
@@ -127,8 +126,10 @@ namespace CIDES.Controllers
             _context.AsignacionesVoluntarios.Add(asignacion);
             await _context.SaveChangesAsync();
 
-            TempData["Mensaje"] = "Asignación registrada correctamente.";
-            return RedirectToAction(nameof(Index));
+            TempData["Mensaje"] = voluntario!.Rol == "Encargado"
+                ? "Asignación registrada correctamente."
+                : "Asignación registrada. Ahora registre su horario en la pantalla Horarios.";
+            return RedirectToAction("Index", "Voluntario");
         }
 
         [HttpPost]
@@ -151,40 +152,7 @@ namespace CIDES.Controllers
 
         private async Task CargarListas()
         {
-            ViewBag.Voluntarios = new SelectList(
-                await _context.Voluntarios
-                    .Where(v => v.Estado)
-                    .OrderBy(v => v.Apellidos)
-                    .Select(v => new
-                    {
-                        v.IdVoluntario,
-                        Nombre = v.DNI + " - " + v.Apellidos + ", " +
-                                 v.Nombres + " (" + v.Rol + ")"
-                    })
-                    .ToListAsync(),
-                "IdVoluntario", "Nombre");
-
-            ViewBag.Instituciones = new SelectList(
-                await _context.Instituciones
-                    .Where(i => i.Estado)
-                    .OrderBy(i => i.Nombre)
-                    .ToListAsync(),
-                "IdInstitucion", "Nombre");
-
-            ViewBag.Secciones = new SelectList(
-                await _context.GradosSecciones
-                    .Include(g => g.Institucion)
-                    .Where(g => g.Estado && g.Institucion!.Estado)
-                    .OrderBy(g => g.Grado)
-                    .ThenBy(g => g.Seccion)
-                    .Select(g => new
-                    {
-                        g.IdGradoSeccion,
-                        Nombre = g.Grado + " - " + g.Seccion +
-                                 " (" + g.Institucion!.Nombre + ")"
-                    })
-                    .ToListAsync(),
-                "IdGradoSeccion", "Nombre");
+            ViewBag.Opciones = await AsignacionOpcionesVM.CargarAsync(_context);
         }
     }
 }

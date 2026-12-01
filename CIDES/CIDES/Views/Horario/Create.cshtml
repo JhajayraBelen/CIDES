@@ -1,84 +1,52 @@
 ﻿@model CIDES.ViewModels.HorarioVM
-
+@using CIDES.ViewModels
 @{
-    ViewData["Title"] = "Nuevo horario";
+    ViewData["Title"] = "Registrar horario";
+    int? idInstitucion = ViewBag.IdInstitucion;
 }
 
-<div class="container mt-4">
-    <h2>Nuevo horario</h2>
+<div class="panel form-card">
+    <h3 class="panel-title mb-1">Nuevo horario</h3>
+    <p class="panel-sub mb-3">Solo aparecen voluntarios ya asignados a una institución. Se valida que no se crucen sus horarios.</p>
 
     <form asp-action="Create" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
 
-        <div asp-validation-summary="All" class="text-danger"></div>
-
-        <div class="mb-3">
-            <label asp-for="IdAsignacion" class="form-label">
-                Voluntario y asignación
-            </label>
-
-            <select asp-for="IdAsignacion"
-                    asp-items="ViewBag.Asignaciones"
-                    class="form-select">
-                <option value="0">Seleccione una asignación</option>
-            </select>
-
-            <span asp-validation-for="IdAsignacion"
-                  class="text-danger"></span>
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="IdAsignacion" class="form-label">Voluntario y asignación</label>
+                <select asp-for="IdAsignacion" asp-items="ViewBag.Asignaciones" class="form-select">
+                    <option value="0">Seleccione un voluntario asignado</option>
+                </select>
+                <span asp-validation-for="IdAsignacion"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="DiaSemana" class="form-label">Día</label>
+                <select asp-for="DiaSemana" class="form-select">
+                    <option value="">Seleccione</option>
+                    @foreach (var d in HorarioVM.DiasSemana)
+                    {
+                        <option value="@d">@d</option>
+                    }
+                </select>
+                <span asp-validation-for="DiaSemana"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="HoraInicio" class="form-label">Hora de inicio</label>
+                <input asp-for="HoraInicio" type="time" class="form-control" asp-format="{0:hh\:mm}" />
+                <span asp-validation-for="HoraInicio"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="HoraFin" class="form-label">Hora de fin</label>
+                <input asp-for="HoraFin" type="time" class="form-control" asp-format="{0:hh\:mm}" />
+                <span asp-validation-for="HoraFin"></span>
+            </div>
         </div>
 
-        <div class="mb-3">
-            <label asp-for="DiaSemana" class="form-label">
-                Día de la semana
-            </label>
-
-            <select asp-for="DiaSemana" class="form-select">
-                <option value="">Seleccione un día</option>
-                <option value="Lunes">Lunes</option>
-                <option value="Martes">Martes</option>
-                <option value="Miércoles">Miércoles</option>
-                <option value="Jueves">Jueves</option>
-                <option value="Viernes">Viernes</option>
-                <option value="Sábado">Sábado</option>
-                <option value="Domingo">Domingo</option>
-            </select>
-
-            <span asp-validation-for="DiaSemana"
-                  class="text-danger"></span>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Guardar horario</button>
+            <a asp-action="Index" asp-route-idInstitucion="@idInstitucion" class="btn btn-outline-gs">Cancelar</a>
         </div>
-
-        <div class="mb-3">
-            <label asp-for="HoraInicio" class="form-label">
-                Hora de inicio
-            </label>
-
-            <input asp-for="HoraInicio"
-                   type="time"
-                   class="form-control" />
-
-            <span asp-validation-for="HoraInicio"
-                  class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="HoraFin" class="form-label">
-                Hora de fin
-            </label>
-
-            <input asp-for="HoraFin"
-                   type="time"
-                   class="form-control" />
-
-            <span asp-validation-for="HoraFin"
-                  class="text-danger"></span>
-        </div>
-
-        <button type="submit" class="btn btn-primary">
-            Guardar horario
-        </button>
-
-        <a asp-action="Index" class="btn btn-secondary">
-            Cancelar
-        </a>
     </form>
 </div>
 

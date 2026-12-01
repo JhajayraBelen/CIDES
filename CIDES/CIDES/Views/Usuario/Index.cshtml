@@ -1,97 +1,83 @@
-﻿@model IEnumerable<CIDES.Models.Usuario>
-
+﻿@model CIDES.ViewModels.UsuariosPanelVM
+@using CIDES.ViewModels
 @{
-    ViewData["Title"] = "Gestión de usuarios";
+    ViewData["Title"] = "Usuarios y roles";
+    var idActual = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 }
 
-<div class="container mt-4">
-
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Gestión de usuarios</h2>
-
-        <a asp-action="Create" class="btn btn-primary">
-            Registrar usuario
-        </a>
+<form method="get" asp-action="Index" class="filters">
+    <div class="filter">
+        <label class="form-label" for="buscar">Buscar usuario</label>
+        <input class="form-control" id="buscar" name="buscar" value="@Model.Buscar" placeholder="Nombre o correo" />
     </div>
-
-    @if (TempData["Mensaje"] != null)
-    {
-        <div class="alert alert-success">
-            @TempData["Mensaje"]
-        </div>
-    }
-
-    <table class="table table-bordered table-striped">
-        <thead class="table-dark">
-            <tr>
-                <th>ID</th>
-                <th>Nombres</th>
-                <th>Apellidos</th>
-                <th>Correo</th>
-                <th>Rol</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            @foreach (var usuario in Model)
+    <div class="filter">
+        <label class="form-label" for="rol">Rol</label>
+        <select class="form-select" id="rol" name="rol" onchange="this.form.submit()">
+            <option value="">Todos</option>
+            @foreach (var r in new[] { "Administrador", "Coordinador", "Encargado", "Ponente" })
             {
-                <tr>
-                    <td>@usuario.IdUsuario</td>
-                    <td>@usuario.Nombres</td>
-                    <td>@usuario.Apellidos</td>
-                    <td>@usuario.Correo</td>
-                    <td>@usuario.Rol</td>
+                <option value="@r" selected="@(Model.Rol == r)">@UsuarioVM.RolVisible(r)</option>
+            }
+        </select>
+    </div>
+    <div><button type="submit" class="btn btn-outline-gs">Buscar</button></div>
+    <div class="ms-auto">
+        <a asp-action="Create" class="btn btn-primary">+ Nuevo usuario</a>
+    </div>
+</form>
 
-                    <td>
-                        @if (usuario.Estado)
-                        {
-                            <span class="badge bg-success">Activo</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-danger">Inactivo</span>
+<div class="panel grow">
+    <p class="muted mb-3" style="font-size:.84rem">Solo la jefa puede crear usuarios y asignar roles.</p>
+
+    <div class="scroll-x">
+        <table class="table-gs">
+            <thead>
+                <tr>
+                    <th>Usuario</th>
+                    <th>Correo</th>
+                    <th>Rol</th>
+                    <th>Institución asignada</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Filas.Any())
+                {
+                    <tr><td colspan="6" class="empty">No se encontraron usuarios.</td></tr>
+                }
+                @foreach (var f in Model.Filas)
+                {
+                    var u = f.Usuario;
+                    bool esYo = idActual == u.IdUsuario.ToString();
+                    <tr class="@(u.Estado ? "" : "row-muted")">
+                        <td class="fw-semi">@u.Nombres @u.Apellidos @if (esYo) {
+                            <span class="muted fw-normal">(usted)</span>
                         }
                     </td>
-
-                    <td>
-                        <a asp-action="Edit"
-                           asp-route-id="@usuario.IdUsuario"
-                           class="btn btn-warning btn-sm">
-                            Editar
-                        </a>
-
-                        @if (usuario.Rol != "Administrador")
+                    <td>@u.Correo</td>
+                    <td><span class="@UsuarioVM.TagRol(u.Rol)">@(u.Rol == "Ponente" ? "Gestor / ponente" : UsuarioVM.RolVisible(u.Rol))</span></td>
+                    <td>@f.InstitucionAsignada</td>
+                    <td><span class="tag @(u.Estado ? "tag-ok" : "tag-neutral")">@(u.Estado ? "Activo" : "Inactivo")</span></td>
+                    <td class="actions">
+                        <a class="link-action" asp-action="Edit" asp-route-id="@u.IdUsuario">Editar</a>
+                        @if (!esYo)
                         {
-                            <form asp-action="Eliminar"
-                                  asp-route-id="@usuario.IdUsuario"
-                                  method="post"
-                                  class="d-inline"
-                                  onsubmit="return confirm('¿Estás seguro de eliminar este usuario?');">
-
-                                <button type="submit"
-                                        class="btn btn-danger btn-sm"
-                                        title="Eliminar usuario">
-                                    <i class="bi bi-trash"></i>
-                                </button>
+                            <form asp-action="CambiarEstado" asp-route-id="@u.IdUsuario" method="post">
+                                <button type="submit" class="link-action muted">@(u.Estado ? "Desactivar" : "Activar")</button>
                             </form>
                         }
-
-                        <form asp-action="CambiarEstado"
-                              asp-route-id="@usuario.IdUsuario"
-                              method="post"
-                              class="d-inline">
-
-                            <button type="submit"
-                                    class="btn @(usuario.Estado ? "btn-danger" : "btn-success") btn-sm">
-                                @(usuario.Estado ? "Desactivar" : "Activar")
-                            </button>
-
-                        </form>
+                        @if (u.Rol != "Administrador")
+                        {
+                            <form asp-action="Eliminar" asp-route-id="@u.IdUsuario" method="post"
+                                  onsubmit="return confirm('¿Está seguro de eliminar este usuario?');">
+                                <button type="submit" class="link-action danger" title="Eliminar usuario"><i class="bi bi-trash"></i></button>
+                            </form>
+                        }
                     </td>
                 </tr>
             }
         </tbody>
     </table>
+</div>
 </div>

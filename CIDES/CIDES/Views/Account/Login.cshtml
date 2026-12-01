@@ -1,58 +1,84 @@
 ﻿@model CIDES.ViewModels.LoginVM
-
 @{
-    ViewData["Title"] = "Iniciar sesión";
+    Layout = null;
 }
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Iniciar sesión · GERENCIA DE SOSTENIBILIDAD (CIDES)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="login-wrap">
+        <section class="login-aside">
+            <div class="brand"><i class="bi bi-feather"></i> Gerencia de Sostenibilidad (CIDES)</div>
 
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-5">
-            <div class="card shadow">
-                <div class="card-header text-center">
-                    <h3>CIDES</h3>
-                    <p>Inicio de sesión</p>
-                </div>
-
-                <div class="card-body">
-                    <form asp-action="Login" method="post">
-
-                        <div asp-validation-summary="ModelOnly"
-                             class="text-danger"></div>
-
-                        <div class="mb-3">
-                            <label asp-for="Correo" class="form-label">
-                                Correo electrónico
-                            </label>
-                            <input asp-for="Correo"
-                                   class="form-control"
-                                   placeholder="Ingrese su correo" />
-                            <span asp-validation-for="Correo"
-                                  class="text-danger"></span>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="Password" class="form-label">
-                                Contraseña
-                            </label>
-                            <input asp-for="Password"
-                                   class="form-control"
-                                   placeholder="Ingrese su contraseña" />
-                            <span asp-validation-for="Password"
-                                  class="text-danger"></span>
-                        </div>
-
-                        <button type="submit"
-                                class="btn btn-primary w-100">
-                            Ingresar
-                        </button>
-
-                    </form>
-                </div>
+            <div class="hero">
+                <h1>Gestión de prácticas,<br />voluntariado y<br />asistencia</h1>
+                <p>
+                    Instituciones educativas, listas de alumnos, horarios, cartas de presentación,
+                    CRASP y asistencia de voluntarios en un solo lugar.
+                </p>
             </div>
-        </div>
-    </div>
-</div>
 
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}
+        </section>
+
+        <main class="login-main">
+            <div class="login-card">
+                <h2>Iniciar sesión</h2>
+                <p class="sub">Ingrese con el usuario asignado por la Gerencia.</p>
+
+                <form asp-action="Login" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 px-3 mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Correo" class="form-label">Usuario</label>
+                        <input asp-for="Correo" class="form-control" placeholder="usuario@cides.com"
+                               autocomplete="username" autofocus />
+                        <span asp-validation-for="Correo" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Password" class="form-label">Contraseña</label>
+                        <div class="input-group">
+                            <input asp-for="Password" class="form-control" placeholder="••••••••"
+                                   autocomplete="current-password" />
+                            <button class="btn btn-outline-gs" type="button" id="verPassword" aria-label="Mostrar contraseña">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <span asp-validation-for="Password" class="text-danger"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Ingresar</button>
+                </form>
+
+                <p class="note">
+                    Acceso solo para personal autorizado: jefa, junta directiva
+                    y encargados de institución.
+                </p>
+            </div>
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+    <script>
+            document.getElementById("verPassword").addEventListener("click", function() {
+                const campo = document.getElementById("Password");
+                const icono = this.querySelector("i");
+                const oculto = campo.type === "password";
+                campo.type = oculto ? "text" : "password";
+                icono.className = oculto ? "bi bi-eye-slash" : "bi bi-eye";
+            });
+    </script>
+</body>
+</html>

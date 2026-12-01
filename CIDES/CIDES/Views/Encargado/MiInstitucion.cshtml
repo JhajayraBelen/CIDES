@@ -1,0 +1,84 @@
+﻿@model CIDES.ViewModels.MiInstitucionVM
+@using CIDES.ViewModels
+@{
+    ViewData["Title"] = "Mi institución · " + Model.Institucion.Nombre;
+}
+
+<div class="row g-3 grow">
+    <div class="col-lg-7">
+        <div class="panel panel-fill">
+            <div class="panel-head">
+                <div>
+                    <h3 class="panel-title">Lista de alumnos</h3>
+                    <p class="panel-sub">Director(a): @Model.Institucion.Director · Teléfono: @Model.Institucion.Telefono</p>
+                </div>
+                <span class="tag tag-neutral">Solo consulta</span>
+            </div>
+
+            @if (!Model.Secciones.Any())
+            {
+                <div class="empty-state"><i class="bi bi-diagram-3"></i>La institución aún no tiene grados y secciones registrados.</div>
+            }
+            else
+            {
+                <div class="chips mb-3">
+                    @foreach (var g in Model.Secciones)
+                    {
+                        <a class="chip @(g.IdGradoSeccion == Model.SeccionSeleccionada?.IdGradoSeccion ? "active" : "")"
+                           asp-action="MiInstitucion" asp-route-idGradoSeccion="@g.IdGradoSeccion">@GradoSeccionVM.Texto(g)</a>
+                    }
+                </div>
+
+                <div class="scroll-x">
+                    <table class="table-gs">
+                        <thead>
+                            <tr><th style="width:60px">N.°</th><th style="width:120px">DNI</th><th>Apellidos y nombres</th></tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.Alumnos.Any())
+                            {
+                                <tr><td colspan="3" class="empty">No hay alumnos registrados en esta sección.</td></tr>
+                            }
+                            @{
+                                int n = 1;
+                            }
+                            @foreach (var a in Model.Alumnos)
+                            {
+                                <tr>
+                                    <td>@(n++)</td>
+                                    <td>@a.DNI</td>
+                                    <td>@a.Apellidos, @a.Nombres</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="panel-footer">
+                    <span>@Model.Alumnos.Count alumnos en @GradoSeccionVM.Texto(Model.SeccionSeleccionada)</span>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="panel panel-fill">
+            <div class="panel-head">
+                <h3 class="panel-title">Horarios del personal</h3>
+            </div>
+
+            @if (!Model.Personal.Any())
+            {
+                <div class="empty-state"><i class="bi bi-calendar-week"></i>Aún no hay horarios registrados.</div>
+            }
+            @foreach (var p in Model.Personal)
+            {
+                <div class="staff-card @HorarioVM.ColorVoluntario(p.IdVoluntario)">
+                    <div class="who">@p.Nombre · @p.Rol</div>
+                    <div class="what">@p.Dias · @p.Rango@(string.IsNullOrEmpty(p.Seccion) ? "" : " · " + p.Seccion)</div>
+                </div>
+            }
+
+            <p class="panel-note mb-0">Los horarios los asigna la junta directiva. El encargado solo los consulta.</p>
+        </div>
+    </div>
+</div>

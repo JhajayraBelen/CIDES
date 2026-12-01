@@ -18,13 +18,53 @@ namespace CIDES.Controllers
             _context = context;
         }
 
-        public async Task<IActionResult> Index()
+        // P09 · Voluntarios y asignaciones
+        public async Task<IActionResult> Index(string? buscar, string? tipo, int? asignar)
         {
-            var voluntarios = await _context.Voluntarios
-                .OrderBy(v => v.Apellidos)
+            var consulta = _context.Voluntarios.AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(buscar))
+            {
+                var texto = buscar.Trim();
+                consulta = consulta.Where(v =>
+                    v.DNI.Contains(texto) ||
+                    v.Nombres.Contains(texto) ||
+                    v.Apellidos.Contains(texto));
+            }
+
+            if (!string.IsNullOrWhiteSpace(tipo))
+                consulta = consulta.Where(v => v.Rol == tipo);
+
+            var voluntarios = await consulta
+                .OrderByDescending(v => v.Estado)
+                .ThenBy(v => v.Apellidos)
+                .ThenBy(v => v.Nombres)
                 .ToListAsync();
 
-            return View(voluntarios);
+            var asignaciones = await _context.AsignacionesVoluntarios
+                .Include(a => a.Institucion)
+                .Include(a => a.GradoSeccion)
+                .Where(a => a.Estado)
+                .ToListAsync();
+
+            var vm = new VoluntariosPanelVM
+            {
+                Buscar = buscar,
+                Tipo = tipo,
+                TotalRegistrados = voluntarios.Count,
+                Voluntarios = voluntarios.Select(v => new VoluntarioFilaItem
+                {
+                    Voluntario = v,
+                    Asignaciones = asignaciones
+                        .Where(a => a.IdVoluntario == v.IdVoluntario)
+                        .OrderBy(a => a.Institucion?.Nombre)
+                        .ToList()
+                }).ToList(),
+                Asignacion = new AsignacionVM { IdVoluntario = asignar ?? 0 },
+                Opciones = await AsignacionOpcionesVM.CargarAsync(_context)
+            };
+
+            return View(vm);
         }
 
         public IActionResult Create()
@@ -65,9 +105,9 @@ namespace CIDES.Controllers
             _context.Voluntarios.Add(voluntario);
             await _context.SaveChangesAsync();
 
-            TempData["Mensaje"] = "Voluntario registrado correctamente.";
+            TempData["Mensaje"] = "Voluntario registrado. Ahora puede asignarlo a una institución.";
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Index), new { asignar = voluntario.IdVoluntario });
         }
 
         public async Task<IActionResult> Edit(int id)

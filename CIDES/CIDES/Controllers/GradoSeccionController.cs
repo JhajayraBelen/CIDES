@@ -19,21 +19,36 @@ namespace CIDES.Controllers
             _context = context;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int? idInstitucion)
         {
-            var lista = await _context.GradosSecciones
+            var consulta = _context.GradosSecciones
                 .Include(g => g.Institucion)
-                .ToListAsync();
+                .AsQueryable();
 
-            return View(lista);
+            if (idInstitucion.HasValue)
+                consulta = consulta.Where(g => g.IdInstitucion == idInstitucion.Value);
+
+            var lista = await consulta.ToListAsync();
+
+            ViewBag.IdInstitucion = idInstitucion;
+            ViewBag.NombreInstitucion = idInstitucion.HasValue
+                ? lista.FirstOrDefault()?.Institucion?.Nombre
+                  ?? (await _context.Instituciones.FindAsync(idInstitucion.Value))?.Nombre
+                : null;
+
+            return View(lista
+                .OrderBy(g => g.Institucion?.Nombre)
+                .ThenBy(g => g.Grado)
+                .ThenBy(g => g.Seccion)
+                .ToList());
         }
 
-        public async Task<IActionResult> Create()
+        public async Task<IActionResult> Create(int? idInstitucion)
         {
-            await CargarInstituciones();
+            await CargarInstituciones(idInstitucion);
             CargarGrados();
 
-            return View();
+            return View(new GradoSeccionVM { IdInstitucion = idInstitucion ?? 0 });
         }
 
         [HttpPost]
@@ -97,7 +112,8 @@ namespace CIDES.Controllers
             TempData["Mensaje"] =
                 "Grado y sección registrados correctamente.";
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction("Index", "Institucion",
+                new { id = nuevo.IdInstitucion, idGradoSeccion = nuevo.IdGradoSeccion });
         }
 
         public async Task<IActionResult> Edit(int id)
@@ -190,7 +206,7 @@ namespace CIDES.Controllers
             TempData["Mensaje"] =
                 "Grado y sección actualizados correctamente.";
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Index), new { idInstitucion = grado.IdInstitucion });
         }
 
         [HttpPost]
@@ -206,7 +222,11 @@ namespace CIDES.Controllers
 
             await _context.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Index));
+            TempData["Mensaje"] = grado.Estado
+                ? "Sección activada."
+                : "Sección desactivada.";
+
+            return RedirectToAction(nameof(Index), new { idInstitucion = grado.IdInstitucion });
         }
 
         private async Task CargarInstituciones(int? seleccionada = null)
