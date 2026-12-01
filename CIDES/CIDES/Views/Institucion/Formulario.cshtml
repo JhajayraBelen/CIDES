@@ -1,0 +1,31 @@
+﻿@model CIDES.ViewModels.InstitucionVM
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+
+<div class="row g-3">
+    <div class="col-12">
+        <label asp-for="Nombre" class="form-label">Nombre de la institución</label>
+        <input asp-for="Nombre" class="form-control" placeholder="Ej. I.E. San Ramón" />
+        <span asp-validation-for="Nombre"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="Direccion" class="form-label">Dirección</label>
+        <input asp-for="Direccion" class="form-control" placeholder="Ej. Av. Los Próceres 123, Cajamarca" />
+        <span asp-validation-for="Direccion"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Director" class="form-label">Director(a)</label>
+        <input asp-for="Director" class="form-control" />
+        <span asp-validation-for="Director"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Telefono" class="form-label">Teléfono</label>
+        <input asp-for="Telefono" class="form-control" placeholder="9XXXXXXXX" maxlength="9" inputmode="numeric" />
+        <span asp-validation-for="Telefono"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="Correo" class="form-label">Correo de contacto</label>
+        <input asp-for="Correo" class="form-control" placeholder="Ej. institucion@gmail.com" />
+        <span asp-validation-for="Correo"></span>
+    </div>
+</div>

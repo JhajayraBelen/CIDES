@@ -26,6 +26,9 @@ namespace CIDES.Controllers
         [HttpGet]
         public IActionResult Login()
         {
+            if (User.Identity?.IsAuthenticated == true)
+                return RedirectToAction("Index", "Home");
+
             return View();
         }
 
@@ -36,12 +39,14 @@ namespace CIDES.Controllers
             if (!ModelState.IsValid)
                 return View(modelo);
 
+            var correo = modelo.Correo.Trim().ToLower();
+
             var usuario = await _context.Usuarios
-                .FirstOrDefaultAsync(u => u.Correo == modelo.Correo);
+                .FirstOrDefaultAsync(u => u.Correo == correo);
 
             if (usuario == null || !usuario.Estado)
             {
-                ModelState.AddModelError("", "Credenciales incorrectas.");
+                ModelState.AddModelError("", "Usuario o contraseña incorrectos.");
                 return View(modelo);
             }
 
@@ -52,7 +57,7 @@ namespace CIDES.Controllers
 
             if (resultado == PasswordVerificationResult.Failed)
             {
-                ModelState.AddModelError("", "Credenciales incorrectas.");
+                ModelState.AddModelError("", "Usuario o contraseña incorrectos.");
                 return View(modelo);
             }
 

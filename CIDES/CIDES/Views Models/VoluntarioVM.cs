@@ -31,5 +31,14 @@ namespace CIDES.ViewModels
         [RegularExpression(@"^9\d{8}$",
             ErrorMessage = "El teléfono debe tener 9 dígitos y comenzar con 9.")]
         public string Telefono { get; set; } = string.Empty;
+
+        /// <summary>Etiqueta para el tipo de voluntario (Gestor, Ponente, Encargado).</summary>
+        public static string TagTipo(string? tipo) => tipo switch
+        {
+            "Gestor" => "tag tag-ok",
+            "Ponente" => "tag tag-info",
+            _ => "tag tag-neutral"
+        };
     }
+
 }

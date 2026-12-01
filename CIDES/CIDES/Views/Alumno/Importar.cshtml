@@ -1,69 +1,68 @@
 ﻿@model CIDES.ViewModels.ImportarAlumnosVM
-
 @{
-    ViewData["Title"] = "Importar alumnos";
+    ViewData["Title"] = "Importar alumnos desde Excel";
+    var errores = ViewBag.Errores as List<string>;
 }
 
-<div class="container mt-4">
-    <h2>Importar alumnos desde Excel</h2>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="panel">
+            <h3 class="panel-title mb-3">Cargar lista</h3>
 
-    <form asp-action="Importar"
-          method="post"
-          enctype="multipart/form-data">
+            <form asp-action="Importar" method="post" enctype="multipart/form-data">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
 
-        <div asp-validation-summary="ModelOnly"
-             class="text-danger mb-3"></div>
+                <div class="mb-3">
+                    <label asp-for="IdGradoSeccion" class="form-label">Grado y sección destino</label>
+                    <select asp-for="IdGradoSeccion" asp-items="ViewBag.GradosSecciones" class="form-select">
+                        <option value="">Seleccione grado y sección</option>
+                    </select>
+                    <span asp-validation-for="IdGradoSeccion"></span>
+                </div>
 
-        <div class="mb-3">
-            <label asp-for="IdGradoSeccion" class="form-label">
-                Grado y sección
-            </label>
+                <div class="mb-3">
+                    <label asp-for="Archivo" class="form-label">Archivo Excel (.xlsx)</label>
+                    <input asp-for="Archivo" type="file" class="form-control" accept=".xlsx" />
+                    <span asp-validation-for="Archivo"></span>
+                </div>
 
-            <select asp-for="IdGradoSeccion"
-                    asp-items="ViewBag.GradosSecciones"
-                    class="form-select">
-                <option value="">Seleccione grado y sección</option>
-            </select>
+                @if (errores != null && errores.Any())
+                {
+                    <div class="alert alert-danger">
+                        <strong>No se importó ningún alumno.</strong> Corrija estas filas y vuelva a intentarlo:
+                        <ul class="mb-0 mt-2">
+                            @foreach (var error in errores)
+                            {
+                                <li>@error</li>
+                            }
+                        </ul>
+                    </div>
+                }
 
-            <span asp-validation-for="IdGradoSeccion"
-                  class="text-danger"></span>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-upload"></i> Importar alumnos</button>
+                    <a asp-controller="Institucion" asp-action="Index"
+                       asp-route-idGradoSeccion="@(Model?.IdGradoSeccion > 0 ? Model.IdGradoSeccion.ToString() : "")"
+                       class="btn btn-outline-gs">Cancelar</a>
+                </div>
+            </form>
         </div>
+    </div>
 
-        <div class="mb-3">
-            <label asp-for="Archivo" class="form-label">
-                Archivo Excel
-            </label>
-
-            <input asp-for="Archivo"
-                   type="file"
-                   class="form-control"
-                   accept=".xlsx" />
-
-            <span asp-validation-for="Archivo"
-                  class="text-danger"></span>
+    <div class="col-lg-5">
+        <div class="panel">
+            <h3 class="panel-title mb-2">Formato de la plantilla</h3>
+            <p class="muted mb-3" style="font-size:.86rem">
+                La primera hoja debe tener estos encabezados en la fila 1. Si alguna fila tiene
+                errores o celdas vacías, el sistema detiene la importación y muestra las filas a corregir.
+            </p>
+            <table class="table-gs mb-3">
+                <thead><tr><th>DNI</th><th>Nombres</th><th>Apellidos</th></tr></thead>
+                <tbody><tr><td>01234567</td><td>Ana María</td><td>Quispe Rojas</td></tr></tbody>
+            </table>
+            <a asp-action="Plantilla" class="btn btn-outline-gs btn-sm"><i class="bi bi-download"></i> Descargar plantilla</a>
         </div>
-
-        @if (ViewBag.Errores != null)
-        {
-            <div class="alert alert-danger">
-                <strong>Se encontraron errores:</strong>
-                <ul>
-                    @foreach (var error in ViewBag.Errores)
-                    {
-                        <li>@error</li>
-                    }
-                </ul>
-            </div>
-        }
-
-        <button type="submit" class="btn btn-primary">
-            Importar alumnos
-        </button>
-
-        <a asp-action="Index" class="btn btn-secondary">
-            Cancelar
-        </a>
-    </form>
+    </div>
 </div>
 
 @section Scripts {

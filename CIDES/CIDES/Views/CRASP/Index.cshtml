@@ -1,100 +1,158 @@
-﻿@model IEnumerable<CIDES.Models.CRASP>
-
+﻿@model CIDES.ViewModels.CRASPPanelVM
+@using CIDES.ViewModels
 @{
-    ViewData["Title"] = "Gestión de CRASP";
+    ViewData["Title"] = "Seguimiento de CRASP";
 }
 
-<div class="container mt-4">
-
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Gestión de CRASP</h2>
-        <a asp-action="Create" class="btn btn-primary">
-            Registrar CRASP
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <a class="kpi kpi-warn kpi-row" asp-action="Index" asp-route-estado="Pendiente">
+            <div class="kpi-label">Pendientes</div><div class="kpi-value">@Model.Pendientes</div>
         </a>
     </div>
-
-    @if (TempData["Mensaje"] != null)
-    {
-        <div class="alert alert-success">
-            @TempData["Mensaje"]
-        </div>
-    }
-
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger">
-            @TempData["Error"]
-        </div>
-    }
-
-    <table class="table table-bordered table-striped">
-        <thead>
-            <tr>
-                <th>Voluntario</th>
-                <th>Estado</th>
-                <th>Fecha de registro</th>
-                <th>Fecha de entrega</th>
-                <th>Fecha de firma</th>
-                <th>Documento</th>
-                <th>Acciones</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var c in Model)
-            {
-                <tr>
-                    <td>
-                        @c.Voluntario?.Nombres @c.Voluntario?.Apellidos
-                    </td>
-                    <td>@c.EstadoCRASP</td>
-                    <td>@c.FechaRegistro.ToString("dd/MM/yyyy")</td>
-                    <td>
-                        @(c.FechaEntrega?.ToString("dd/MM/yyyy") ?? "—")
-                    </td>
-                    <td>
-                        @(c.FechaFirma?.ToString("dd/MM/yyyy") ?? "—")
-                    </td>
-                    <td>
-                        @if (!string.IsNullOrEmpty(c.RutaArchivo))
-                        {
-                            <a href="@c.RutaArchivo" target="_blank">
-                                Ver documento
-                            </a>
-                        }
-                        else
-                        {
-                            <span>Sin documento</span>
-                        }
-                    </td>
-                    <td>
-                        @if (c.EstadoCRASP == "Pendiente")
-                        {
-                            <form asp-action="CambiarEstado" method="post">
-                                <input type="hidden" name="id" value="@c.IdCRASP" />
-                                <input type="hidden" name="nuevoEstado" value="Entregado" />
-                                <button type="submit" class="btn btn-sm btn-primary">
-                                    Marcar entregado
-                                </button>
-                            </form>
-                        }
-                        else if (c.EstadoCRASP == "Entregado")
-                        {
-                            <form asp-action="CambiarEstado" method="post">
-                                <input type="hidden" name="id" value="@c.IdCRASP" />
-                                <input type="hidden" name="nuevoEstado" value="Firmado" />
-                                <button type="submit" class="btn btn-sm btn-success">
-                                    Marcar firmado
-                                </button>
-                            </form>
-                        }
-                        else
-                        {
-                            <span>Proceso completado</span>
-                        }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-
+    <div class="col-md-4">
+        <a class="kpi kpi-info kpi-row" asp-action="Index" asp-route-estado="Entregado">
+            <div class="kpi-label">Entregados</div><div class="kpi-value">@Model.Entregados</div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a class="kpi kpi-ok kpi-row" asp-action="Index" asp-route-estado="Firmado">
+            <div class="kpi-label">Firmados</div><div class="kpi-value">@Model.Firmados</div>
+        </a>
+    </div>
 </div>
+
+<div class="panel grow">
+    <form method="get" asp-action="Index" class="filters">
+        <div class="filter">
+            <label class="form-label" for="estado">Estado</label>
+            <select class="form-select" id="estado" name="estado" onchange="this.form.submit()">
+                <option value="">Todos</option>
+                @foreach (var e in new[] { "Pendiente", "Entregado", "Firmado" })
+                {
+                    <option value="@e" selected="@(Model.Estado == e)">@e</option>
+                }
+            </select>
+        </div>
+        <div class="filter">
+            <label class="form-label" for="buscar">Buscar voluntario</label>
+            <input class="form-control" id="buscar" name="buscar" value="@Model.Buscar" placeholder="Nombre o DNI" />
+        </div>
+        <div><button type="submit" class="btn btn-outline-gs">Buscar</button></div>
+        <div class="ms-auto d-flex gap-2">
+            @if (Model.VoluntariosSinCRASP > 0)
+            {
+                <button type="submit" form="formPendientes" class="btn btn-outline-gs"
+                        title="Registra un CRASP pendiente para cada voluntario activo que no lo tenga">
+                    Crear pendientes (@Model.VoluntariosSinCRASP)
+                </button>
+            }
+            <a asp-action="Create" class="btn btn-primary">+ Registrar CRASP</a>
+        </div>
+    </form>
+
+    <div class="scroll-x">
+        <table class="table-gs">
+            <thead>
+                <tr>
+                    <th>Voluntario</th>
+                    <th>Tipo</th>
+                    <th>Institución</th>
+                    <th>Documento</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Filas.Any())
+                {
+                    <tr><td colspan="6" class="empty">No hay CRASP que coincidan con el filtro.</td></tr>
+                }
+                @foreach (var f in Model.Filas)
+                {
+                    var c = f.Registro;
+                    var v = c.Voluntario;
+                    <tr>
+                        <td>
+                            <span class="fw-semi">@v?.Nombres @v?.Apellidos</span>
+                            <div class="muted" style="font-size:.78rem">DNI @v?.DNI</div>
+                        </td>
+                        <td>@v?.Rol</td>
+                        <td>@(string.IsNullOrEmpty(f.Institucion) ? "Sin asignar" : f.Institucion)</td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(c.RutaArchivo))
+                            {
+                                <a href="@c.RutaArchivo" target="_blank"><i class="bi bi-file-earmark-pdf"></i> crasp_@(v?.DNI).pdf</a>
+                            }
+                            else
+                            {
+                                <span class="muted">Sin archivo</span>
+                            }
+                        </td>
+                        <td>
+                            <span class="@CRASPVM.TagEstado(c.EstadoCRASP)">@c.EstadoCRASP</span>
+                            <div class="muted" style="font-size:.74rem">
+                                @(c.FechaFirma?.ToString("dd/MM/yyyy") ?? c.FechaEntrega?.ToString("dd/MM/yyyy") ?? c.FechaRegistro.ToString("dd/MM/yyyy"))
+                            </div>
+                        </td>
+                        <td class="actions">
+                            @if (c.EstadoCRASP == "Pendiente")
+                            {
+                                <button type="button" class="link-action" data-bs-toggle="modal" data-bs-target="#modalAdjuntar"
+                                        data-id="@c.IdCRASP" data-nombre="@v?.Nombres @v?.Apellidos">
+                                    Adjuntar
+                                </button>
+                            }
+                            else if (c.EstadoCRASP == "Entregado")
+                            {
+                                <form asp-action="CambiarEstado" method="post">
+                                    <input type="hidden" name="id" value="@c.IdCRASP" />
+                                    <input type="hidden" name="nuevoEstado" value="Firmado" />
+                                    <button type="submit" class="link-action">Marcar firmado</button>
+                                </form>
+                            }
+                            else if (!string.IsNullOrEmpty(c.RutaArchivo))
+                            {
+                                <a class="link-action" href="@c.RutaArchivo" target="_blank">Ver documento</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<form asp-action="CrearPendientes" method="post" id="formPendientes"></form>
+
+@* ---------- Modal: adjuntar documento ---------- *@
+<div class="modal fade" id="modalAdjuntar" tabindex="-1" aria-labelledby="tituloAdjuntar" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" asp-action="Adjuntar" method="post" enctype="multipart/form-data">
+            <div class="modal-header">
+                <h5 class="modal-title fs-6 fw-bold" id="tituloAdjuntar">Adjuntar CRASP</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="id" id="adjuntarId" />
+                <p class="mb-2">Voluntario: <strong id="adjuntarNombre"></strong></p>
+                <label class="form-label" for="archivo">Documento CRASP (PDF, máximo 5 MB)</label>
+                <input class="form-control" type="file" id="archivo" name="archivo" accept=".pdf,application/pdf" required />
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-gs" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Adjuntar documento</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById("modalAdjuntar").addEventListener("show.bs.modal", function(e) {
+            const boton = e.relatedTarget;
+            document.getElementById("adjuntarId").value = boton.dataset.id;
+            document.getElementById("adjuntarNombre").textContent = boton.dataset.nombre;
+        });
+    </script>
+}

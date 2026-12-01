@@ -1,132 +1,20 @@
 ﻿@model CIDES.ViewModels.UsuarioVM
-
 @{
-    ViewData["Title"] = "Registrar usuario";
+    ViewData["Title"] = "Nuevo usuario";
 }
 
-<div class="container mt-4">
-    <h2>Registrar usuario</h2>
-
+<div class="panel form-card">
+    <h3 class="panel-title mb-1">Datos del usuario</h3>
+    <p class="panel-sub mb-3">Cada usuario solo verá las opciones de su rol. El encargado se vincula con su institución educativa.</p>
     <form asp-action="Create" method="post">
-
-        <div asp-validation-summary="ModelOnly"
-             class="text-danger mb-3"></div>
-
-        <div class="mb-3">
-            <label asp-for="Nombres" class="form-label">Nombres</label>
-            <input asp-for="Nombres" class="form-control" />
-            <span asp-validation-for="Nombres" class="text-danger"></span>
+        <partial name="_Formulario" model="Model" view-data='new ViewDataDictionary(ViewData) { { "EsNuevo", true } }' />
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Crear usuario</button>
+            <a asp-action="Index" class="btn btn-outline-gs">Cancelar</a>
         </div>
-
-        <div class="mb-3">
-            <label asp-for="Apellidos" class="form-label">Apellidos</label>
-            <input asp-for="Apellidos" class="form-control" />
-            <span asp-validation-for="Apellidos" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="Correo" class="form-label">Correo institucional</label>
-
-            <div class="input-group">
-                <input asp-for="Correo"
-                       class="form-control"
-                       placeholder="Ingrese su usuario"
-                       autocomplete="off" />
-
-                <span class="input-group-text">@@cides.com</span>
-            </div>
-
-            <span asp-validation-for="Correo" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="Password" class="form-label">Contraseña</label>
-
-            <div class="input-group">
-                <label asp-for="Password" class="form-label"></label>
-
-                <div class="input-group">
-                    <input asp-for="Password" class="form-control" id="Password" />
-
-                    <button class="btn btn-outline-secondary"
-                            type="button"
-                            onclick="mostrarPassword('Password', this)">
-                        <i class="bi bi-eye"></i>
-                    </button>
-                </div>
-
-                <span asp-validation-for="Password" class="text-danger"></span>
-            </div>
-
-            <span asp-validation-for="Password" class="text-danger"></span>
-            <small class="text-muted">
-                Mínimo 8 caracteres, incluyendo letras y números.
-            </small>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="Rol" class="form-label">Rol</label>
-            <select asp-for="Rol" class="form-select">
-                <option value="">Seleccione un rol</option>
-                <option value="Administrador">Administrador</option>
-                <option value="Coordinador">Coordinador</option>
-                <option value="Encargado">Encargado</option>
-                <option value="Ponente">Ponente</option>
-            </select>
-            <span asp-validation-for="Rol" class="text-danger"></span>
-        </div>
-        <div class="mb-3" id="divVoluntario" style="display:none;">
-            <label asp-for="IdVoluntario" class="form-label">Voluntario</label>
-            <select asp-for="IdVoluntario" asp-items="ViewBag.Voluntarios" class="form-select">
-                <option value="">Seleccione un ponente</option>
-            </select>
-            <span asp-validation-for="IdVoluntario" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3" id="divInstitucion" style="display:none;">
-            <label asp-for="IdInstitucion" class="form-label">Institución</label>
-            <select asp-for="IdInstitucion" asp-items="ViewBag.Instituciones" class="form-select">
-                <option value="">Seleccione una institución</option>
-            </select>
-            <span asp-validation-for="IdInstitucion" class="text-danger"></span>
-        </div>
-
-        <button type="submit" class="btn btn-primary">
-            Guardar usuario
-        </button>
-
-        <a asp-action="Index" class="btn btn-secondary">
-            Cancelar
-        </a>
     </form>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-
-    <script>
-        function mostrarPassword(id, boton) {
-            const campo = document.getElementById(id);
-            const icono = boton.querySelector("i");
-
-            if (campo.type === "password") {
-                campo.type = "text";
-                icono.classList.replace("bi-eye", "bi-eye-slash");
-            } else {
-                campo.type = "password";
-                icono.classList.replace("bi-eye-slash", "bi-eye");
-            }
-        }
-        const rol = document.getElementById("Rol");
-        const divVoluntario = document.getElementById("divVoluntario");
-        const divInstitucion = document.getElementById("divInstitucion");
-
-        function mostrarVinculacion() {
-            divVoluntario.style.display = rol.value === "Ponente" ? "block" : "none";
-            divInstitucion.style.display = rol.value === "Encargado" ? "block" : "none";
-        }
-
-        rol.addEventListener("change", mostrarVinculacion);
-        mostrarVinculacion();
-    </script>
 }

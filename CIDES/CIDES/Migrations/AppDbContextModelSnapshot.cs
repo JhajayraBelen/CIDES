@@ -118,6 +118,11 @@ namespace CIDES.Migrations
                     b.Property<int>("IdHorario")
                         .HasColumnType("int");
 
+                    b.Property<string>("TipoRegistro")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.HasKey("IdAsistencia");
 
                     b.HasIndex("IdHorario");

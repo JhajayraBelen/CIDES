@@ -23,5 +23,15 @@ namespace CIDES.ViewModels
 
         [ValidateNever]
         public DateTime FechaRegistro { get; set; }
+
+        /// <summary>Etiqueta de color según el estado del CRASP.</summary>
+        public static string TagEstado(string? estado) => estado switch
+        {
+            "Pendiente" => "tag tag-warn",
+            "Entregado" => "tag tag-info",
+            "Firmado" => "tag tag-ok",
+            _ => "tag"
+        };
     }
+
 }

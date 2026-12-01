@@ -1,0 +1,59 @@
+﻿@model CIDES.ViewModels.EncargadoInicioVM
+@using CIDES.ViewModels
+@{
+    ViewData["Title"] = "Inicio · " + Model.Institucion.Nombre;
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-4">
+        <div class="kpi">
+            <div class="kpi-label">Gestores y ponentes asignados</div>
+            <div class="kpi-value">@Model.GestoresPonentes</div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="kpi">
+            <div class="kpi-label">Secciones atendidas</div>
+            <div class="kpi-value">@Model.SeccionesAtendidas</div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="kpi">
+            <div class="kpi-label">Horas cumplidas esta semana</div>
+            <div class="kpi-value">@HorasVoluntarioVM.Formato(Model.HorasSemana)</div>
+        </div>
+    </div>
+</div>
+
+<div class="panel grow">
+    <div class="panel-head">
+        <div>
+            <h3 class="panel-title">Sesiones de hoy</h3>
+            <p class="panel-sub">@SesionProgramada.Dia(DateTime.Today.DayOfWeek), @DateTime.Today.ToString("dd/MM/yyyy")</p>
+        </div>
+        <a class="btn btn-primary btn-sm" asp-controller="Asistencia" asp-action="Index">Registrar asistencia</a>
+    </div>
+
+    @if (!Model.SesionesHoy.Any())
+    {
+        <div class="empty-state"><i class="bi bi-calendar2-x"></i>No hay sesiones programadas para hoy.</div>
+    }
+    else
+    {
+        <ul class="list-rows">
+            @foreach (var s in Model.SesionesHoy)
+            {
+                var v = s.Horario.Asignacion!.Voluntario!;
+                <li>
+                    <div>
+                        <div class="row-title">@v.Nombres @v.Apellidos</div>
+                        <div class="row-sub">
+                            @GradoSeccionVM.Texto(s.Horario.Asignacion.GradoSeccion) · @HorarioVM.Rango(s.Horario.HoraInicio, s.Horario.HoraFin) · @v.Rol
+                        </div>
+                    </div>
+                    <span class="@SesionProgramada.TagEstado(s.Estado)">@SesionProgramada.TextoEstado(s.Estado, true)</span>
+                </li>
+            }
+        </ul>
+    }
+</div>

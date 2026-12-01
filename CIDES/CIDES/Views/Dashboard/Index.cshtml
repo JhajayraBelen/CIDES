@@ -1,66 +1,214 @@
 ﻿@model CIDES.ViewModels.DashboardVM
-
+@using CIDES.ViewModels
 @{
-    ViewData["Title"] = "Panel principal";
+    ViewData["Title"] = Model.EsJunta ? "Panel de la junta directiva" : "Panel principal";
+    var finSemana = Model.InicioSemana.AddDays(6);
 }
 
-<div class="container mt-4">
-
-    <h2 class="mb-4">Panel principal</h2>
-
-    <div class="row g-4">
-
-        <div class="col-md-4">
-            <div class="card shadow-sm border-start border-warning border-4">
-                <div class="card-body">
-                    <h5 class="card-title">Cartas sin enviar</h5>
-                    <h2 class="text-warning">@Model.CartasSinEnviar</h2>
-                    <p class="text-muted mb-0">
-                        Cartas pendientes de envío
-                    </p>
-                    <a asp-controller="SeguimientoCarta"
-                       asp-action="Index"
-                       class="btn btn-outline-warning btn-sm mt-3">
-                        Ver cartas
-                    </a>
-                </div>
-            </div>
+@if (!Model.EsJunta)
+{
+    @* ===================== P02 · Panel principal (jefa) ===================== *@
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-xl-3">
+            <a class="kpi" asp-controller="Institucion" asp-action="Index">
+                <div class="kpi-label">Instituciones educativas</div>
+                <div class="kpi-value">@Model.InstitucionesActivas</div>
+            </a>
         </div>
-
-        <div class="col-md-4">
-            <div class="card shadow-sm border-start border-primary border-4">
-                <div class="card-body">
-                    <h5 class="card-title">CRASP pendientes</h5>
-                    <h2 class="text-primary">@Model.CRASPPendientes</h2>
-                    <p class="text-muted mb-0">
-                        Documentos pendientes de entrega
-                    </p>
-                    <a asp-controller="CRASP"
-                       asp-action="Index"
-                       class="btn btn-outline-primary btn-sm mt-3">
-                        Ver CRASP
-                    </a>
-                </div>
-            </div>
+        <div class="col-6 col-xl-3">
+            <a class="kpi" asp-controller="Voluntario" asp-action="Index">
+                <div class="kpi-label">Voluntarios activos</div>
+                <div class="kpi-value">@Model.VoluntariosActivos</div>
+            </a>
         </div>
-
-        <div class="col-md-4">
-            <div class="card shadow-sm border-start border-danger border-4">
-                <div class="card-body">
-                    <h5 class="card-title">Inasistencias de la semana</h5>
-                    <h2 class="text-danger">@Model.InasistenciasSemana</h2>
-                    <p class="text-muted mb-0">
-                        Sesiones sin registro de entrada
-                    </p>
-                    <a asp-controller="Asistencia"
-                       asp-action="Index"
-                       class="btn btn-outline-danger btn-sm mt-3">
-                        Ver asistencias
-                    </a>
-                </div>
-            </div>
+        <div class="col-6 col-xl-3">
+            <a class="kpi kpi-warn" asp-controller="Carta" asp-action="Index">
+                <div class="kpi-label">Cartas sin enviar</div>
+                <div class="kpi-value">@Model.CartasSinEnviar</div>
+            </a>
         </div>
-
+        <div class="col-6 col-xl-3">
+            <a class="kpi kpi-warn" asp-controller="CRASP" asp-action="Index" asp-route-estado="Pendiente">
+                <div class="kpi-label">CRASP pendientes</div>
+                <div class="kpi-value">@Model.CRASPPendientes</div>
+            </a>
+        </div>
     </div>
 
-</div>
+    <div class="row g-3 grow">
+        <div class="col-lg-6">
+            <div class="panel panel-fill">
+                <div class="panel-head">
+                    <h3 class="panel-title">Cartas de presentación pendientes</h3>
+                    <a class="panel-link" asp-controller="Carta" asp-action="Index">Ver todas</a>
+                </div>
+
+                @if (!Model.CartasPendientes.Any())
+                {
+                    <div class="empty-state"><i class="bi bi-envelope-check"></i>No hay cartas pendientes de envío.</div>
+                }
+                else
+                {
+                    <ul class="list-rows">
+                        @foreach (var c in Model.CartasPendientes.Take(8))
+                        {
+                            <li>
+                                <div>
+                                    <a class="row-title text-reset" asp-controller="Carta" asp-action="Index" asp-route-id="@c.IdCarta">@c.Institucion</a>
+                                    <div class="row-sub">@c.Voluntario</div>
+                                </div>
+                                <span class="@CartasPanelVM.TagEstado(c.Estado)">@c.Estado</span>
+                            </li>
+                        }
+                    </ul>
+                    @if (Model.CartasPendientes.Count > 8)
+                    {
+                        <p class="panel-note mb-0">Y @(Model.CartasPendientes.Count - 8) cartas más.</p>
+                    }
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="panel panel-fill">
+                <div class="panel-head">
+                    <div>
+                        <h3 class="panel-title">Asistencia de esta semana</h3>
+                        <p class="panel-sub">@Model.InicioSemana.ToString("dd/MM") – @finSemana.ToString("dd/MM/yyyy")</p>
+                    </div>
+                    <a class="panel-link" asp-controller="Reporte" asp-action="ExcelAsistencias"
+                       asp-route-desde="@Model.InicioSemana.ToString("yyyy-MM-dd")"
+                       asp-route-hasta="@finSemana.ToString("yyyy-MM-dd")">
+                        Exportar reporte
+                    </a>
+                </div>
+
+                <ul class="list-rows">
+                    <li><span>Asistencias registradas</span><span class="row-value">@Model.AsistenciasRegistradas</span></li>
+                    <li>
+                        <span>Inasistencias</span>
+                        <span class="row-value @(Model.InasistenciasSemana > 0 ? "text-alert" : "")">@Model.InasistenciasSemana</span>
+                    </li>
+                    <li><span>Horas cumplidas en total</span><span class="row-value">@HorasVoluntarioVM.Formato(Model.HorasSemana)</span></li>
+                    <li>
+                        <span>CRASP entregados por firmar</span>
+                        <span class="row-value">@Model.CRASPPorRevisar</span>
+                    </li>
+                </ul>
+
+                @if (Model.AsistenciaPorInstitucion.Any())
+                {
+                    <h4 class="panel-title mt-4 mb-2" style="font-size:.88rem">Por institución</h4>
+                    <ul class="list-rows">
+                        @foreach (var i in Model.AsistenciaPorInstitucion)
+                        {
+                            <li>
+                                <span>@i.Institucion</span>
+                                <span class="row-value">
+                                    @HorasVoluntarioVM.Formato(i.Horas) ·
+                                    <span class="@(i.Faltas > 0 ? "text-alert" : "")">@i.Faltas @(i.Faltas == 1 ? "falta" : "faltas")</span>
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    @* ===================== P08 · Panel de la junta directiva ===================== *@
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-xl-3">
+            <a class="kpi kpi-warn" asp-controller="Carta" asp-action="Index">
+                <div class="kpi-label">Cartas por enviar</div>
+                <div class="kpi-value">@Model.CartasSinEnviar</div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a class="kpi kpi-warn" asp-controller="CRASP" asp-action="Index">
+                <div class="kpi-label">CRASP por revisar</div>
+                <div class="kpi-value">@(Model.CRASPPendientes + Model.CRASPPorRevisar)</div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a class="kpi" asp-controller="Horario" asp-action="Index">
+                <div class="kpi-label">Voluntarios sin horario</div>
+                <div class="kpi-value">@Model.VoluntariosSinHorario</div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a class="kpi" asp-controller="Reporte" asp-action="Index">
+                <div class="kpi-label">Inasistencias de la semana</div>
+                <div class="kpi-value @(Model.InasistenciasSemana > 0 ? "text-alert" : "")">@Model.InasistenciasSemana</div>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-3 grow">
+        <div class="col-lg-6">
+            <div class="panel panel-fill">
+                <div class="panel-head">
+                    <h3 class="panel-title">Tareas pendientes</h3>
+                </div>
+
+                @if (!Model.Tareas.Any())
+                {
+                    <div class="empty-state"><i class="bi bi-check2-all"></i>No hay tareas pendientes. ¡Todo al día!</div>
+                }
+                else
+                {
+                    <ul class="list-rows">
+                        @foreach (var t in Model.Tareas)
+                        {
+                            <li>
+                                <div>
+                                    <div class="row-title">@t.Titulo</div>
+                                    <div class="row-sub">@t.Detalle</div>
+                                </div>
+                                <a class="panel-link text-nowrap" href="@t.Url">@t.TextoEnlace</a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="panel panel-fill">
+                <div class="panel-head">
+                    <div>
+                        <h3 class="panel-title">Asistencia por institución (esta semana)</h3>
+                        <p class="panel-sub">@Model.InicioSemana.ToString("dd/MM") – @finSemana.ToString("dd/MM/yyyy")</p>
+                    </div>
+                    <a class="panel-link" asp-controller="Reporte" asp-action="ExcelAsistencias"
+                       asp-route-desde="@Model.InicioSemana.ToString("yyyy-MM-dd")"
+                       asp-route-hasta="@finSemana.ToString("yyyy-MM-dd")">
+                        Exportar reporte
+                    </a>
+                </div>
+
+                @if (!Model.AsistenciaPorInstitucion.Any())
+                {
+                    <div class="empty-state"><i class="bi bi-calendar-x"></i>No hay sesiones programadas esta semana.</div>
+                }
+                else
+                {
+                    <ul class="list-rows">
+                        @foreach (var i in Model.AsistenciaPorInstitucion)
+                        {
+                            <li>
+                                <span>@i.Institucion</span>
+                                <span class="row-value">
+                                    @HorasVoluntarioVM.Formato(i.Horas) ·
+                                    <span class="@(i.Faltas > 0 ? "text-alert" : "")">@i.Faltas @(i.Faltas == 1 ? "falta" : "faltas")</span>
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+}

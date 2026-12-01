@@ -1,53 +1,16 @@
 ﻿@model CIDES.ViewModels.VoluntarioVM
-
 @{
     ViewData["Title"] = "Editar voluntario";
 }
 
-<div class="container mt-4">
-    <h2>Editar voluntario</h2>
-
+<div class="panel form-card">
+    <h3 class="panel-title mb-3">Datos del voluntario</h3>
     <form asp-action="Edit" asp-route-id="@Context.Request.RouteValues["id"]" method="post">
-        <div asp-validation-summary="ModelOnly"
-             class="text-danger mb-3"></div>
-
-        <div class="mb-3">
-            <label asp-for="DNI" class="form-label">DNI</label>
-            <input asp-for="DNI" class="form-control" maxlength="8" />
-            <span asp-validation-for="DNI" class="text-danger"></span>
+        <partial name="_Formulario" model="Model" />
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+            <a asp-action="Index" class="btn btn-outline-gs">Cancelar</a>
         </div>
-
-        <div class="mb-3">
-            <label asp-for="Nombres" class="form-label">Nombres</label>
-            <input asp-for="Nombres" class="form-control" />
-            <span asp-validation-for="Nombres" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="Apellidos" class="form-label">Apellidos</label>
-            <input asp-for="Apellidos" class="form-control" />
-            <span asp-validation-for="Apellidos" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="Rol" class="form-label">Rol</label>
-            <select asp-for="Rol" class="form-select">
-                <option value="">Seleccione un rol</option>
-                <option value="Encargado">Encargado</option>
-                <option value="Gestor">Gestor</option>
-                <option value="Ponente">Ponente</option>
-            </select>
-            <span asp-validation-for="Rol" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="Telefono" class="form-label">Teléfono</label>
-            <input asp-for="Telefono" class="form-control" maxlength="9" />
-            <span asp-validation-for="Telefono" class="text-danger"></span>
-        </div>
-
-        <button type="submit" class="btn btn-primary">Guardar cambios</button>
-        <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
     </form>
 </div>
 

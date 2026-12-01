@@ -32,7 +32,7 @@ namespace CIDES.Controllers
         {
             var voluntarios = await _context.Voluntarios
                 .Where(v => v.Estado &&
-                    v.Rol == "Ponente" &&
+                    v.Rol != "Encargado" &&
                     (v.IdUsuario == null || v.IdUsuario == idUsuario))
                 .OrderBy(v => v.Apellidos)
                 .ToListAsync();
@@ -41,7 +41,7 @@ namespace CIDES.Controllers
                 voluntarios.Select(v => new SelectListItem
                 {
                     Value = v.IdVoluntario.ToString(),
-                    Text = $"{v.Nombres} {v.Apellidos} - DNI {v.DNI}"
+                    Text = $"{v.Apellidos}, {v.Nombres} · {v.Rol} · DNI {v.DNI}"
                 }),
                 "Value",
                 "Text",
@@ -77,7 +77,7 @@ namespace CIDES.Controllers
                 bool valido = await _context.Voluntarios.AnyAsync(v =>
                     v.IdVoluntario == modelo.IdVoluntario &&
                     v.Estado &&
-                    v.Rol == "Ponente" &&
+                    v.Rol != "Encargado" &&
                     (v.IdUsuario == null || v.IdUsuario == idUsuario));
 
                 if (!valido)
@@ -115,13 +115,82 @@ namespace CIDES.Controllers
             return true;
         }
 
-        public async Task<IActionResult> Index()
+        // P07 · Usuarios y roles
+        public async Task<IActionResult> Index(string? buscar, string? rol)
         {
-            var usuarios = await _context.Usuarios
-                .OrderBy(u => u.Apellidos)
+            var consulta = _context.Usuarios.AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(buscar))
+            {
+                var texto = buscar.Trim();
+                consulta = consulta.Where(u =>
+                    u.Nombres.Contains(texto) ||
+                    u.Apellidos.Contains(texto) ||
+                    u.Correo.Contains(texto));
+            }
+
+            if (!string.IsNullOrWhiteSpace(rol))
+                consulta = consulta.Where(u => u.Rol == rol);
+
+            var usuarios = await consulta.ToListAsync();
+
+            var instituciones = await _context.Instituciones
+                .Where(i => i.IdEncargado != null)
+                .Select(i => new { i.IdEncargado, i.Nombre })
                 .ToListAsync();
 
-            return View(usuarios);
+            var vinculos = await _context.Voluntarios
+                .Where(v => v.IdUsuario != null)
+                .Select(v => new { v.IdUsuario, v.IdVoluntario })
+                .ToListAsync();
+
+            var asignaciones = await _context.AsignacionesVoluntarios
+                .Include(a => a.Institucion)
+                .Where(a => a.Estado)
+                .Select(a => new { a.IdVoluntario, Nombre = a.Institucion!.Nombre })
+                .ToListAsync();
+
+            string InstitucionDe(Usuario u)
+            {
+                if (u.Rol == "Administrador" || u.Rol == "Coordinador")
+                    return "Todas";
+
+                if (u.Rol == "Encargado")
+                    return instituciones.FirstOrDefault(i => i.IdEncargado == u.IdUsuario)?.Nombre
+                           ?? "Sin vincular";
+
+                var idVoluntario = vinculos.FirstOrDefault(v => v.IdUsuario == u.IdUsuario)?.IdVoluntario;
+                var nombres = asignaciones
+                    .Where(a => a.IdVoluntario == idVoluntario)
+                    .Select(a => a.Nombre)
+                    .Distinct()
+                    .ToList();
+
+                return nombres.Any() ? string.Join(", ", nombres) : "Sin asignar";
+            }
+
+            int Orden(string r) => r switch
+            {
+                "Administrador" => 0,
+                "Coordinador" => 1,
+                "Encargado" => 2,
+                _ => 3
+            };
+
+            return View(new UsuariosPanelVM
+            {
+                Buscar = buscar,
+                Rol = rol,
+                Filas = usuarios
+                    .OrderBy(u => Orden(u.Rol))
+                    .ThenBy(u => u.Apellidos)
+                    .Select(u => new UsuarioFilaItem
+                    {
+                        Usuario = u,
+                        InstitucionAsignada = InstitucionDe(u)
+                    })
+                    .ToList()
+            });
         }
 
         [HttpGet]
@@ -408,7 +477,7 @@ namespace CIDES.Controllers
 
             if (idActual == id.ToString())
             {
-                TempData["Mensaje"] = "No puedes desactivar tu propia cuenta.";
+                TempData["Error"] = "No puedes desactivar tu propia cuenta.";
                 return RedirectToAction(nameof(Index));
             }
 

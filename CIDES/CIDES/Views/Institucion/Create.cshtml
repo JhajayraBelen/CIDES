@@ -1,51 +1,16 @@
 ﻿@model CIDES.ViewModels.InstitucionVM
-
 @{
-    ViewData["Title"] = "Registrar institución";
+    ViewData["Title"] = "Registrar institución educativa";
 }
 
-<div class="container mt-4">
-    <h2>Registrar institución</h2>
-
+<div class="panel form-card">
+    <h3 class="panel-title mb-3">Datos de la institución</h3>
     <form asp-action="Create" method="post">
-        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
-        <div class="mb-3">
-            <label asp-for="Nombre" class="form-label"></label>
-            <input asp-for="Nombre" class="form-control" />
-            <span asp-validation-for="Nombre" class="text-danger"></span>
+        <partial name="_Formulario" model="Model" />
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Guardar institución</button>
+            <a asp-action="Index" class="btn btn-outline-gs">Cancelar</a>
         </div>
-
-        <div class="mb-3">
-            <label asp-for="Direccion" class="form-label"></label>
-            <input asp-for="Direccion" class="form-control"
-                   placeholder="Ej. Av. Los Próceres 123, Cajamarca" />
-            <span asp-validation-for="Direccion" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="Director" class="form-label"></label>
-            <input asp-for="Director" class="form-control" />
-            <span asp-validation-for="Director" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="Telefono" class="form-label"></label>
-            <input asp-for="Telefono" class="form-control"
-                   placeholder="Ej. 9XXXXXXXX"
-                   maxlength="9" />
-            <span asp-validation-for="Telefono" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="Correo" class="form-label"></label>
-            <input asp-for="Correo" class="form-control"
-                   placeholder="Ej. institucion@gmail.com" />
-            <span asp-validation-for="Correo" class="text-danger"></span>
-        </div>
-
-        <button type="submit" class="btn btn-primary">Guardar</button>
-        <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
     </form>
 </div>
 

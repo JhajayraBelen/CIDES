@@ -1,0 +1,29 @@
+﻿@model CIDES.ViewModels.AlumnoVM
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+
+<div class="row g-3">
+    <div class="col-12">
+        <label asp-for="IdGradoSeccion" class="form-label">Grado y sección</label>
+        <select asp-for="IdGradoSeccion" asp-items="ViewBag.GradosSecciones" class="form-select">
+            <option value="">Seleccione grado y sección</option>
+        </select>
+        <span asp-validation-for="IdGradoSeccion"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="DNI" class="form-label">DNI</label>
+        <input asp-for="DNI" class="form-control" maxlength="8" inputmode="numeric" placeholder="8 dígitos" />
+        <span asp-validation-for="DNI"></span>
+    </div>
+    <div class="col-md-8"></div>
+    <div class="col-md-6">
+        <label asp-for="Apellidos" class="form-label">Apellidos</label>
+        <input asp-for="Apellidos" class="form-control" />
+        <span asp-validation-for="Apellidos"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Nombres" class="form-label">Nombres</label>
+        <input asp-for="Nombres" class="form-control" />
+        <span asp-validation-for="Nombres"></span>
+    </div>
+</div>

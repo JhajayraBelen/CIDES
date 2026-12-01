@@ -1,63 +1,145 @@
-﻿@{
+﻿@model CIDES.ViewModels.ReportesVM
+@using CIDES.ViewModels
+@{
     ViewData["Title"] = "Reportes";
+    var f = Model.Filtro;
+
+    var reportes = new[]
+    {
+        new { Tipo = "asistencias", Titulo = "Asistencia", Icono = "bi-clock-history",
+              Detalle = "Entradas, salidas, faltas y justificaciones. Con fecha inicial incluye las sesiones sin registro." },
+        new { Tipo = "horas", Titulo = "Horas cumplidas", Icono = "bi-hourglass-split",
+              Detalle = "Total de horas por voluntario, sesiones pendientes de cierre y faltas." },
+        new { Tipo = "horarios", Titulo = "Horarios", Icono = "bi-calendar-week",
+              Detalle = "Horario semanal por institución y voluntario. No usa el rango de fechas." },
+        new { Tipo = "alumnos", Titulo = "Listas de alumnos", Icono = "bi-people",
+              Detalle = "Alumnos activos por institución, grado y sección. No usa fechas ni voluntario." }
+    };
 }
 
-<div class="container mt-4">
-
-    <h2>Gestión de reportes</h2>
-    <p class="text-muted">
-        Consulta y descarga los reportes del sistema.
-    </p>
-
-    <div class="card mb-3">
-        <div class="card-body">
-            <h5>Reporte de alumnos</h5>
-            <a asp-action="ExcelAlumnos"
-               class="btn btn-success me-2">
-                Descargar Excel
-            </a>
-            <a asp-action="PdfAlumnos"
-               class="btn btn-danger">
-                Descargar PDF
-            </a>
+<form method="get" asp-action="Exportar" id="filtros" class="panel mb-3">
+    <input type="hidden" name="tipo" id="tipo" value="" />
+    <div class="filters mb-0">
+        <div class="filter">
+            <label class="form-label" for="desde">Desde</label>
+            <input class="form-control" type="date" id="desde" name="desde" value="@f.Desde?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="filter">
+            <label class="form-label" for="hasta">Hasta</label>
+            <input class="form-control" type="date" id="hasta" name="hasta" value="@f.Hasta?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="filter">
+            <label class="form-label" for="idInstitucion">Institución educativa</label>
+            <select class="form-select" id="idInstitucion" name="idInstitucion">
+                <option value="">Todas</option>
+                @foreach (var i in Model.Instituciones)
+                {
+                    <option value="@i.Id" selected="@(i.Id == f.IdInstitucion)">@i.Texto</option>
+                }
+            </select>
+        </div>
+        <div class="filter">
+            <label class="form-label" for="idVoluntario">Voluntario</label>
+            <select class="form-select" id="idVoluntario" name="idVoluntario">
+                <option value="">Todos</option>
+                @foreach (var v in Model.Voluntarios)
+                {
+                    <option value="@v.Id" selected="@(v.Id == f.IdVoluntario)">@v.Texto</option>
+                }
+            </select>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary" formaction="@Url.Action("Horas")">Consultar horas</button>
+            <a asp-action="Index" class="btn btn-outline-gs">Limpiar</a>
         </div>
     </div>
+</form>
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <h5>Reporte de horarios</h5>
-            <a asp-action="ExcelHorarios"
-               class="btn btn-success me-2">
-                Descargar Excel
-            </a>
-            <a asp-action="PdfHorarios"
-               class="btn btn-danger">
-                Descargar PDF
-            </a>
+<div class="row g-3 mb-3">
+    @foreach (var r in reportes)
+    {
+        <div class="col-md-6 col-xl-3">
+            <div class="panel panel-fill d-flex flex-column">
+                <h3 class="panel-title mb-1"><i class="bi @r.Icono me-1"></i> @r.Titulo</h3>
+                <p class="panel-sub mb-3 flex-grow-1">@r.Detalle</p>
+                <div class="d-flex gap-2">
+                    <button type="submit" form="filtros" name="formato" value="excel" data-tipo="@r.Tipo"
+                            class="btn btn-outline-gs btn-sm flex-fill btn-exportar">
+                        <i class="bi bi-file-earmark-excel"></i> Excel
+                    </button>
+                    <button type="submit" form="filtros" name="formato" value="pdf" data-tipo="@r.Tipo"
+                            class="btn btn-outline-gs btn-sm flex-fill btn-exportar">
+                        <i class="bi bi-file-earmark-pdf"></i> PDF
+                    </button>
+                </div>
+            </div>
         </div>
-    </div>
-
-    <div class="card mb-3">
-        <div class="card-body">
-            <h5>Reporte de asistencias</h5>
-            <a asp-action="ExcelAsistencias"
-               class="btn btn-success me-2">
-                Descargar Excel
-            </a>
-            <a asp-action="PdfAsistencias"
-               class="btn btn-danger">
-                Descargar PDF
-            </a>
-        </div>
-    </div>
-
-    <div class="card">
-        <div class="card-body">
-            <h5>Horas cumplidas</h5>
-            <a asp-action="Horas" class="btn btn-primary">
-                Consultar horas
-            </a>
-        </div>
-    </div>
-
+    }
 </div>
+
+@if (Model.MostrarHoras)
+{
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <h3 class="panel-title">Horas cumplidas por voluntario</h3>
+                <p class="panel-sub">
+                    @(f.Desde.HasValue ? $"Del {f.Desde:dd/MM/yyyy} al {(f.Hasta ?? DateTime.Today):dd/MM/yyyy}" : "Todos los registros guardados")
+                </p>
+            </div>
+        </div>
+
+        <div class="scroll-x">
+            <table class="table-gs">
+                <thead>
+                    <tr>
+                        <th>Voluntario</th>
+                        <th>Rol</th>
+                        <th>Institución</th>
+                        <th>Sesiones completas</th>
+                        <th>Pendientes de cierre</th>
+                        <th>Justificadas</th>
+                        <th>Faltas</th>
+                        <th>Horas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Horas.Any())
+                    {
+                        <tr><td colspan="8" class="empty">No se encontraron registros con los filtros seleccionados.</td></tr>
+                    }
+                    @foreach (var h in Model.Horas)
+                    {
+                        <tr>
+                            <td class="fw-semi">@h.Apellidos, @h.Nombres</td>
+                            <td><span class="@VoluntarioVM.TagTipo(h.Rol)">@h.Rol</span></td>
+                            <td>@(string.IsNullOrEmpty(h.Institucion) ? "—" : h.Institucion)</td>
+                            <td>@h.TotalAsistencias</td>
+                            <td>@if (h.PendientesCierre > 0) {
+                                <span class="tag tag-info">@h.PendientesCierre</span>
+                            } else
+                            {
+
+                                <text>0</text>
+                            }
+                        </td>
+                        <td>@h.Justificadas</td>
+                        <td class="@(h.Faltas > 0 ? "text-alert fw-semi" : "")">@h.Faltas</td>
+                        <td class="fw-bold">@HorasVoluntarioVM.Formato(h.TotalHoras)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+}
+
+@section Scripts {
+    <script>
+        document.querySelectorAll(".btn-exportar").forEach(function(b) {
+            b.addEventListener("click", function() {
+                document.getElementById("tipo").value = b.dataset.tipo;
+            });
+        });
+    </script>
+}

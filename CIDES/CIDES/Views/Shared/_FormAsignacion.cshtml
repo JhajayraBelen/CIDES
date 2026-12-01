@@ -1,0 +1,83 @@
+﻿@model (CIDES.ViewModels.AsignacionVM Asignacion, CIDES.ViewModels.AsignacionOpcionesVM Opciones)
+@* Formulario "Asignar a institución" (RF07). Lo usan P09 y Asignacion/Create. *@
+
+<form asp-controller="Asignacion" asp-action="Create" method="post" id="formAsignacion">
+    <div asp-validation-summary="All" class="alert alert-danger py-2 mb-3" style="font-size:.84rem"></div>
+
+    <div class="mb-3">
+        <label class="form-label" for="IdVoluntario">Voluntario</label>
+        <select class="form-select" id="IdVoluntario" name="IdVoluntario" required>
+            <option value="0" data-tipo="">Seleccione un voluntario</option>
+            @foreach (var v in Model.Opciones.Voluntarios)
+            {
+                <option value="@v.Id" data-tipo="@v.Dato" selected="@(v.Id == Model.Asignacion.IdVoluntario)">@v.Texto</option>
+            }
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" for="IdInstitucion">Institución educativa</label>
+        <select class="form-select" id="IdInstitucion" name="IdInstitucion" required>
+            <option value="0">Seleccione una institución</option>
+            @foreach (var i in Model.Opciones.Instituciones)
+            {
+                <option value="@i.Id" selected="@(i.Id == Model.Asignacion.IdInstitucion)">@i.Texto</option>
+            }
+        </select>
+    </div>
+
+    <div class="mb-3" id="grupoSeccion">
+        <label class="form-label" for="IdGradoSeccion">Sección</label>
+        <select class="form-select" id="IdGradoSeccion" name="IdGradoSeccion">
+            <option value="">Seleccione una sección</option>
+            @foreach (var g in Model.Opciones.Secciones)
+            {
+                <option value="@g.Id" data-institucion="@g.Dato" selected="@(g.Id == Model.Asignacion.IdGradoSeccion)">@g.Texto</option>
+            }
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" for="rolSeccion">Rol en la sección</label>
+        <input class="form-control" id="rolSeccion" readonly placeholder="Según el tipo del voluntario" />
+        <div class="form-text" id="ayudaRol"></div>
+    </div>
+
+    <button type="submit" class="btn btn-primary w-100">Guardar asignación</button>
+    <p class="panel-note mb-0">Después de asignarlo, registre su horario en la pantalla <a asp-controller="Horario" asp-action="Index">Horarios</a>.</p>
+</form>
+
+<script>
+    (function() {
+        const voluntario = document.getElementById("IdVoluntario");
+        const institucion = document.getElementById("IdInstitucion");
+        const seccion = document.getElementById("IdGradoSeccion");
+        const grupoSeccion = document.getElementById("grupoSeccion");
+        const rol = document.getElementById("rolSeccion");
+        const ayuda = document.getElementById("ayudaRol");
+
+        function actualizar() {
+            const tipo = voluntario.selectedOptions[0]?.dataset.tipo || "";
+            const esEncargado = tipo === "Encargado";
+            rol.value = tipo;
+            ayuda.textContent = esEncargado ? "El encargado se asigna a toda la institución, sin sección." : "";
+            grupoSeccion.style.display = esEncargado ? "none" : "";
+            if (esEncargado) seccion.value = "";
+
+            const idInst = institucion.value;
+            let seleccionValida = false;
+            for (const op of seccion.options) {
+                if (!op.value) continue;
+                const visible = op.dataset.institucion === idInst;
+                op.hidden = !visible;
+                op.disabled = !visible;
+                if (visible && op.selected) seleccionValida = true;
+            }
+            if (!seleccionValida) seccion.value = "";
+        }
+
+        voluntario.addEventListener("change", actualizar);
+        institucion.addEventListener("change", actualizar);
+        actualizar();
+    })();
+</script>

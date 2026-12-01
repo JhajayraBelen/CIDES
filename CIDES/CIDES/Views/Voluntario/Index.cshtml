@@ -1,71 +1,116 @@
-﻿@model IEnumerable<CIDES.Models.Voluntario>
-
+﻿@model CIDES.ViewModels.VoluntariosPanelVM
+@using CIDES.ViewModels
 @{
-    ViewData["Title"] = "Gestión de voluntarios";
+    ViewData["Title"] = "Voluntarios y asignaciones";
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Gestión de voluntarios</h2>
+<form method="get" asp-action="Index" class="filters">
+    <div class="filter">
+        <label class="form-label" for="buscar">Buscar voluntario</label>
+        <input class="form-control" id="buscar" name="buscar" value="@Model.Buscar" placeholder="Nombre o DNI" />
+    </div>
+    <div class="filter">
+        <label class="form-label" for="tipo">Tipo</label>
+        <select class="form-select" id="tipo" name="tipo" onchange="this.form.submit()">
+            <option value="">Todos</option>
+            @foreach (var t in new[] { "Gestor", "Ponente", "Encargado" })
+            {
+                <option value="@t" selected="@(Model.Tipo == t)">@t</option>
+            }
+        </select>
+    </div>
+    <div>
+        <button type="submit" class="btn btn-outline-gs">Buscar</button>
+    </div>
+    <div class="ms-auto">
+        <a asp-action="Create" class="btn btn-primary">+ Registrar voluntario</a>
+    </div>
+</form>
 
-        <a asp-action="Create" class="btn btn-primary">
-            Registrar voluntario
-        </a>
+<div class="row g-3 grow">
+    <div class="col-xl-8">
+        <div class="panel panel-fill">
+            <div class="panel-head">
+                <h3 class="panel-title">Voluntarios registrados (@Model.TotalRegistrados)</h3>
+                <a class="panel-link" asp-controller="Asignacion" asp-action="Index">Ver asignaciones activas</a>
+            </div>
+
+            <div class="scroll-x">
+                <table class="table-gs">
+                    <thead>
+                        <tr>
+                            <th>Voluntario</th>
+                            <th>DNI</th>
+                            <th>Tipo</th>
+                            <th>Institución</th>
+                            <th>Sección</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Voluntarios.Any())
+                        {
+                            <tr><td colspan="6" class="empty">No se encontraron voluntarios.</td></tr>
+                        }
+                        @foreach (var fila in Model.Voluntarios)
+                        {
+                            var v = fila.Voluntario;
+                            bool sinAsignar = v.Estado && !fila.Asignaciones.Any();
+                            <tr class="@(sinAsignar ? "row-highlight" : "") @(v.Estado ? "" : "row-muted")">
+                                <td>
+                                    <span class="fw-semi">@v.Apellidos, @v.Nombres</span>
+                                    @if (!v.Estado)
+                                    {
+                                        <span class="tag ms-1">Inactivo</span>
+                                    }
+                                    <div class="muted" style="font-size:.78rem">@v.Telefono</div>
+                                </td>
+                                <td>@v.DNI</td>
+                                <td><span class="@VoluntarioVM.TagTipo(v.Rol)">@v.Rol</span></td>
+                                <td>
+                                    @if (!fila.Asignaciones.Any())
+                                    {
+                                        <span class="muted">Sin asignar</span>
+                                    }
+                                    @foreach (var a in fila.Asignaciones)
+                                    {
+                                        <div>@a.Institucion?.Nombre</div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!fila.Asignaciones.Any())
+                                    {
+                                        <span class="muted">—</span>
+                                    }
+                                    @foreach (var a in fila.Asignaciones)
+                                    {
+                                        <div>@(a.GradoSeccion != null ? GradoSeccionVM.Texto(a.GradoSeccion) : "—")</div>
+                                    }
+                                </td>
+                                <td class="actions">
+                                    @if (v.Estado)
+                                    {
+                                        <a class="link-action" asp-action="Index" asp-route-asignar="@v.IdVoluntario"
+                                           asp-route-buscar="@Model.Buscar" asp-route-tipo="@Model.Tipo">Asignar</a>
+                                    }
+                                    <a class="link-action" asp-action="Edit" asp-route-id="@v.IdVoluntario">Editar</a>
+                                    <form asp-action="CambiarEstado" asp-route-id="@v.IdVoluntario" method="post">
+                                        <button type="submit" class="link-action muted">@(v.Estado ? "Desactivar" : "Activar")</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 
-    @if (TempData["Mensaje"] != null)
-    {
-        <div class="alert alert-success">
-            @TempData["Mensaje"]
+    <div class="col-xl-4">
+        <div class="panel" id="asignar">
+            <h3 class="panel-title">Asignar a institución</h3>
+            <p class="panel-sub mb-3">Seleccione la institución y la sección donde apoyará el voluntario.</p>
+            <partial name="_FormAsignacion" model="(Model.Asignacion, Model.Opciones)" />
         </div>
-    }
-
-    <table class="table table-bordered table-striped">
-        <thead class="table-dark">
-            <tr>
-                <th>DNI</th>
-                <th>Nombres</th>
-                <th>Apellidos</th>
-                <th>Rol</th>
-                <th>Teléfono</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            @foreach (var voluntario in Model)
-            {
-                <tr>
-                    <td>@voluntario.DNI</td>
-                    <td>@voluntario.Nombres</td>
-                    <td>@voluntario.Apellidos</td>
-                    <td>@voluntario.Rol</td>
-                    <td>@voluntario.Telefono</td>
-                    <td>
-                        <span class="badge @(voluntario.Estado ? "bg-success" : "bg-secondary")">
-                            @(voluntario.Estado ? "Activo" : "Inactivo")
-                        </span>
-                    </td>
-                    <td>
-                        <a asp-action="Edit"
-                           asp-route-id="@voluntario.IdVoluntario"
-                           class="btn btn-warning btn-sm">
-                            Editar
-                        </a>
-
-                        <form asp-action="CambiarEstado"
-                              asp-route-id="@voluntario.IdVoluntario"
-                              method="post"
-                              class="d-inline">
-                            <button type="submit"
-                                    class="btn @(voluntario.Estado ? "btn-danger" : "btn-success") btn-sm">
-                                @(voluntario.Estado ? "Desactivar" : "Activar")
-                            </button>
-                        </form>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    </div>
 </div>

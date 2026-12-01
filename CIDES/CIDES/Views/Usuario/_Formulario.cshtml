@@ -1,0 +1,96 @@
+﻿@model CIDES.ViewModels.UsuarioVM
+@{
+    bool esNuevo = ViewData["EsNuevo"] as bool? ?? false;
+}
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="Nombres" class="form-label">Nombres</label>
+        <input asp-for="Nombres" class="form-control" />
+        <span asp-validation-for="Nombres"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Apellidos" class="form-label">Apellidos</label>
+        <input asp-for="Apellidos" class="form-control" />
+        <span asp-validation-for="Apellidos"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Correo" class="form-label">Usuario (correo institucional)</label>
+        <div class="input-group">
+            <input asp-for="Correo" class="form-control" placeholder="usuario" autocomplete="off" />
+            <span class="input-group-text">@@cides.com</span>
+        </div>
+        <span asp-validation-for="Correo"></span>
+    </div>
+
+    @if (esNuevo)
+    {
+        <div class="col-md-6">
+            <label asp-for="Password" class="form-label">Contraseña</label>
+            <div class="input-group">
+                <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                <button class="btn btn-outline-gs" type="button" onclick="mostrarPassword('Password', this)" aria-label="Mostrar contraseña">
+                    <i class="bi bi-eye"></i>
+                </button>
+            </div>
+            <span asp-validation-for="Password"></span>
+            <div class="form-text">Mínimo 8 caracteres, con letras, números y un carácter especial.</div>
+        </div>
+    }
+
+    <div class="col-md-6">
+        <label asp-for="Rol" class="form-label">Rol</label>
+        <select asp-for="Rol" class="form-select">
+            <option value="">Seleccione un rol</option>
+            <option value="Administrador">Jefa (acceso total)</option>
+            <option value="Coordinador">Junta directiva</option>
+            <option value="Encargado">Encargado de institución</option>
+            <option value="Ponente">Gestor / ponente (solo registra su asistencia)</option>
+        </select>
+        <span asp-validation-for="Rol"></span>
+    </div>
+
+    <div class="col-md-6" id="divInstitucion" style="display:none;">
+        <label asp-for="IdInstitucion" class="form-label">Institución que coordina</label>
+        <select asp-for="IdInstitucion" asp-items="ViewBag.Instituciones" class="form-select">
+            <option value="">Seleccione una institución</option>
+        </select>
+        <span asp-validation-for="IdInstitucion"></span>
+        <div class="form-text">Solo aparecen instituciones sin encargado.</div>
+    </div>
+
+    <div class="col-md-6" id="divVoluntario" style="display:none;">
+        <label asp-for="IdVoluntario" class="form-label">Voluntario vinculado</label>
+        <select asp-for="IdVoluntario" asp-items="ViewBag.Voluntarios" class="form-select">
+            <option value="">Seleccione un gestor o ponente</option>
+        </select>
+        <span asp-validation-for="IdVoluntario"></span>
+    </div>
+</div>
+
+<script>
+    function mostrarPassword(id, boton) {
+        const campo = document.getElementById(id);
+        const icono = boton.querySelector("i");
+        const oculto = campo.type === "password";
+        campo.type = oculto ? "text" : "password";
+        icono.className = oculto ? "bi bi-eye-slash" : "bi bi-eye";
+    }
+
+    (function() {
+        const rol = document.getElementById("Rol");
+        const divVoluntario = document.getElementById("divVoluntario");
+        const divInstitucion = document.getElementById("divInstitucion");
+
+        function mostrarVinculacion() {
+            divVoluntario.style.display = rol.value === "Ponente" ? "" : "none";
+            divInstitucion.style.display = rol.value === "Encargado" ? "" : "none";
+        }
+
+        rol.addEventListener("change", mostrarVinculacion);
+        mostrarVinculacion();
+    })();
+</script>
