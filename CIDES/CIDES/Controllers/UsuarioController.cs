@@ -200,6 +200,30 @@ namespace CIDES.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Eliminar(int id)
+        {
+            var usuario = await _context.Usuarios.FindAsync(id);
+
+            if (usuario == null)
+                return NotFound();
+
+            if (usuario.Rol == "Administrador")
+            {
+                TempData["Error"] = "No se puede eliminar un administrador.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            _context.Usuarios.Remove(usuario);
+            await _context.SaveChangesAsync();
+
+            TempData["Mensaje"] = "Usuario eliminado correctamente.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
         // ACTIVAR / DESACTIVAR
         [HttpPost]
         [ValidateAntiForgeryToken]

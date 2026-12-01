@@ -11,6 +11,7 @@ namespace CIDES.Data
         }
 
         public DbSet<Usuario> Usuarios { get; set; }
+        public DbSet<Institucion> Instituciones { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

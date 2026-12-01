@@ -62,6 +62,22 @@
                             Editar
                         </a>
 
+                        @if (usuario.Rol != "Administrador")
+                        {
+                            <form asp-action="Eliminar"
+                                  asp-route-id="@usuario.IdUsuario"
+                                  method="post"
+                                  class="d-inline"
+                                  onsubmit="return confirm('¿Estás seguro de eliminar este usuario?');">
+
+                                <button type="submit"
+                                        class="btn btn-danger btn-sm"
+                                        title="Eliminar usuario">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        }
+
                         <form asp-action="CambiarEstado"
                               asp-route-id="@usuario.IdUsuario"
                               method="post"
