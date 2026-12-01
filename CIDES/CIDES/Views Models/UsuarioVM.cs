@@ -30,5 +30,9 @@ namespace CIDES.ViewModels
 
         [Required(ErrorMessage = "Seleccione un rol.")]
         public string Rol { get; set; } = string.Empty;
+
+         public int? IdVoluntario { get; set; }
+
+        public int? IdInstitucion { get; set; }
     }
 }

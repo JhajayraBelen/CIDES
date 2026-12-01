@@ -1,0 +1,167 @@
+﻿@model IEnumerable<CIDES.Models.Asistencia>
+
+@{
+    ViewData["Title"] = "Registro de asistencia";
+}
+
+<div class="container mt-4">
+
+    <h2>Registro de asistencia</h2>
+
+    <p class="text-muted">
+        Control de ingresos y salidas de voluntarios.
+    </p>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Mensaje"]
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>Voluntario</th>
+                <th>Institución</th>
+                <th>Fecha</th>
+                <th>Ingreso</th>
+                <th>Salida</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="6" class="text-center">
+                        No hay asistencias registradas hoy.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var a in Model)
+                {
+                    <tr>
+                        <td>
+                            @a.Horario?.Asignacion?.Voluntario?.Apellidos,
+                            @a.Horario?.Asignacion?.Voluntario?.Nombres
+                        </td>
+
+                        <td>
+                            @a.Horario?.Asignacion?.Institucion?.Nombre
+                        </td>
+
+                        <td>
+                            @a.Fecha.ToString("dd/MM/yyyy")
+                        </td>
+
+                        <td>
+                            @(a.HoraEntrada?.ToString("hh:mm tt") ?? "Pendiente")
+                        </td>
+
+                        <td>
+                            @(a.HoraSalida?.ToString("hh:mm tt") ?? "Pendiente")
+                        </td>
+
+                        <td>
+                            @if (a.HoraEntrada.HasValue &&
+                                 !a.HoraSalida.HasValue)
+                            {
+                                <form asp-action="RegistrarSalida"
+                                      asp-route-id="@a.IdAsistencia"
+                                      method="post"
+                                      onsubmit="return confirm('¿Registrar la salida?');">
+
+                                    <button type="submit"
+                                            class="btn btn-warning btn-sm">
+                                        Registrar salida
+                                    </button>
+                                </form>
+                            }
+                            else if (a.HoraSalida.HasValue)
+                            {
+                                <span class="badge bg-success">
+                                    Jornada finalizada
+                                </span>
+                            }
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+
+    <hr />
+
+    <h4>Registrar ingreso</h4>
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Voluntario</th>
+                <th>Institución</th>
+                <th>Horario</th>
+                <th>Acción</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @{
+                var horarios = ViewBag.Horarios as IEnumerable<CIDES.Models.Horario>;
+            }
+
+            @if (horarios != null && horarios.Any())
+            {
+                @foreach (var h in horarios)
+                {
+                    <tr>
+                        <td>
+                            @h.Asignacion?.Voluntario?.Apellidos,
+                            @h.Asignacion?.Voluntario?.Nombres
+                        </td>
+
+                        <td>
+                            @h.Asignacion?.Institucion?.Nombre
+                        </td>
+
+                        <td>
+                            @h.DiaSemana
+                            @h.HoraInicio.ToString(@"hh\:mm") -
+                            @h.HoraFin.ToString(@"hh\:mm")
+                        </td>
+
+                        <td>
+                            <form asp-action="RegistrarEntrada"
+                                  asp-route-idHorario="@h.IdHorario"
+                                  method="post">
+
+                                <button type="submit"
+                                        class="btn btn-success btn-sm">
+                                    Registrar ingreso
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="4" class="text-center">
+                        No hay horarios activos disponibles.
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

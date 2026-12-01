@@ -1,0 +1,100 @@
+﻿@model IEnumerable<CIDES.Models.CRASP>
+
+@{
+    ViewData["Title"] = "Gestión de CRASP";
+}
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Gestión de CRASP</h2>
+        <a asp-action="Create" class="btn btn-primary">
+            Registrar CRASP
+        </a>
+    </div>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Mensaje"]
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>Voluntario</th>
+                <th>Estado</th>
+                <th>Fecha de registro</th>
+                <th>Fecha de entrega</th>
+                <th>Fecha de firma</th>
+                <th>Documento</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td>
+                        @c.Voluntario?.Nombres @c.Voluntario?.Apellidos
+                    </td>
+                    <td>@c.EstadoCRASP</td>
+                    <td>@c.FechaRegistro.ToString("dd/MM/yyyy")</td>
+                    <td>
+                        @(c.FechaEntrega?.ToString("dd/MM/yyyy") ?? "—")
+                    </td>
+                    <td>
+                        @(c.FechaFirma?.ToString("dd/MM/yyyy") ?? "—")
+                    </td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(c.RutaArchivo))
+                        {
+                            <a href="@c.RutaArchivo" target="_blank">
+                                Ver documento
+                            </a>
+                        }
+                        else
+                        {
+                            <span>Sin documento</span>
+                        }
+                    </td>
+                    <td>
+                        @if (c.EstadoCRASP == "Pendiente")
+                        {
+                            <form asp-action="CambiarEstado" method="post">
+                                <input type="hidden" name="id" value="@c.IdCRASP" />
+                                <input type="hidden" name="nuevoEstado" value="Entregado" />
+                                <button type="submit" class="btn btn-sm btn-primary">
+                                    Marcar entregado
+                                </button>
+                            </form>
+                        }
+                        else if (c.EstadoCRASP == "Entregado")
+                        {
+                            <form asp-action="CambiarEstado" method="post">
+                                <input type="hidden" name="id" value="@c.IdCRASP" />
+                                <input type="hidden" name="nuevoEstado" value="Firmado" />
+                                <button type="submit" class="btn btn-sm btn-success">
+                                    Marcar firmado
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <span>Proceso completado</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+</div>

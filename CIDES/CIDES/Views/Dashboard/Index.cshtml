@@ -1,0 +1,66 @@
+﻿@model CIDES.ViewModels.DashboardVM
+
+@{
+    ViewData["Title"] = "Panel principal";
+}
+
+<div class="container mt-4">
+
+    <h2 class="mb-4">Panel principal</h2>
+
+    <div class="row g-4">
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-start border-warning border-4">
+                <div class="card-body">
+                    <h5 class="card-title">Cartas sin enviar</h5>
+                    <h2 class="text-warning">@Model.CartasSinEnviar</h2>
+                    <p class="text-muted mb-0">
+                        Cartas pendientes de envío
+                    </p>
+                    <a asp-controller="SeguimientoCarta"
+                       asp-action="Index"
+                       class="btn btn-outline-warning btn-sm mt-3">
+                        Ver cartas
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-start border-primary border-4">
+                <div class="card-body">
+                    <h5 class="card-title">CRASP pendientes</h5>
+                    <h2 class="text-primary">@Model.CRASPPendientes</h2>
+                    <p class="text-muted mb-0">
+                        Documentos pendientes de entrega
+                    </p>
+                    <a asp-controller="CRASP"
+                       asp-action="Index"
+                       class="btn btn-outline-primary btn-sm mt-3">
+                        Ver CRASP
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-start border-danger border-4">
+                <div class="card-body">
+                    <h5 class="card-title">Inasistencias de la semana</h5>
+                    <h2 class="text-danger">@Model.InasistenciasSemana</h2>
+                    <p class="text-muted mb-0">
+                        Sesiones sin registro de entrada
+                    </p>
+                    <a asp-controller="Asistencia"
+                       asp-action="Index"
+                       class="btn btn-outline-danger btn-sm mt-3">
+                        Ver asistencias
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>

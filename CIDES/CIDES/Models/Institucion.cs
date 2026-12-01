@@ -21,5 +21,9 @@ namespace CIDES.Models
         public string Correo { get; set; } = string.Empty;
 
         public bool Estado { get; set; } = true;
+        public int? IdEncargado { get; set; }
+
+        [ForeignKey("IdEncargado")]
+        public Usuario? Encargado { get; set; }
     }
 }

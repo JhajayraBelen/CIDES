@@ -1,0 +1,49 @@
+﻿@model CIDES.ViewModels.CRASPVM
+
+@{
+    ViewData["Title"] = "Registrar CRASP";
+}
+
+<div class="container mt-4">
+
+    <h2>Registrar CRASP</h2>
+
+    <form asp-action="Create" method="post" enctype="multipart/form-data">
+
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="IdVoluntario" class="form-label"></label>
+            <select asp-for="IdVoluntario"
+                    asp-items="ViewBag.Voluntarios"
+                    class="form-select">
+                <option value="">Seleccione un voluntario</option>
+            </select>
+            <span asp-validation-for="IdVoluntario" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Archivo" class="form-label"></label>
+            <input asp-for="Archivo"
+                   type="file"
+                   accept=".pdf,application/pdf"
+                   class="form-control" />
+            <span asp-validation-for="Archivo" class="text-danger"></span>
+            <small class="text-muted">Solo PDF. Tamaño máximo: 5 MB.</small>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Registrar
+        </button>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Volver
+        </a>
+
+    </form>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

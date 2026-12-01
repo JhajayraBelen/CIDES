@@ -75,6 +75,21 @@
             </select>
             <span asp-validation-for="Rol" class="text-danger"></span>
         </div>
+        <div class="mb-3" id="divVoluntario" style="display:none;">
+            <label asp-for="IdVoluntario" class="form-label">Voluntario</label>
+            <select asp-for="IdVoluntario" asp-items="ViewBag.Voluntarios" class="form-select">
+                <option value="">Seleccione un ponente</option>
+            </select>
+            <span asp-validation-for="IdVoluntario" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3" id="divInstitucion" style="display:none;">
+            <label asp-for="IdInstitucion" class="form-label">Institución</label>
+            <select asp-for="IdInstitucion" asp-items="ViewBag.Instituciones" class="form-select">
+                <option value="">Seleccione una institución</option>
+            </select>
+            <span asp-validation-for="IdInstitucion" class="text-danger"></span>
+        </div>
 
         <button type="submit" class="btn btn-primary">
             Guardar usuario
@@ -102,5 +117,16 @@
                 icono.classList.replace("bi-eye-slash", "bi-eye");
             }
         }
+        const rol = document.getElementById("Rol");
+        const divVoluntario = document.getElementById("divVoluntario");
+        const divInstitucion = document.getElementById("divInstitucion");
+
+        function mostrarVinculacion() {
+            divVoluntario.style.display = rol.value === "Ponente" ? "block" : "none";
+            divInstitucion.style.display = rol.value === "Encargado" ? "block" : "none";
+        }
+
+        rol.addEventListener("change", mostrarVinculacion);
+        mostrarVinculacion();
     </script>
 }

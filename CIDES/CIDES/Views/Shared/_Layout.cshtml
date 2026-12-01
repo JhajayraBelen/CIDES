@@ -38,6 +38,88 @@
                                 </form>
                             </li>
                         }
+                        <li class="nav-item">
+                            <a class="nav-link text-dark"
+                               asp-controller="GradoSeccion"
+                               asp-action="Index">
+                                Grados y secciones
+                            </a>
+                        </li>
+                        @if (User.IsInRole("Administrador") || User.IsInRole("Coordinador"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark"
+                                   asp-controSigamos ller="Alumno"
+                                   asp-action="Index">
+                                    Alumnos
+                                </a>
+                            </li>
+                        }
+                        @if (User.IsInRole("Administrador") || User.IsInRole("Coordinador"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark"
+                                   asp-controller="Voluntario"
+                                   asp-action="Index">
+                                    Voluntarios
+                                </a>
+                            </li>
+                        }
+                        @if (User.IsInRole("Administrador") || User.IsInRole("Coordinador"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark"
+                                   asp-controller="Asignacion"
+                                   asp-action="Index">
+                                    Asignaciones
+                                </a>
+                            </li>
+                        }
+                        <li class="nav-item">
+                            <a class="nav-link text-dark"
+                               asp-controller="Horario"
+                               asp-action="Index">
+                                Horarios
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark"
+                               asp-controller="Carta"
+                               asp-action="Index">
+                                Cartas de presentación
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark"
+                               asp-controller="Carta"
+                               asp-action="Seguimiento">
+                                Seguimiento de cartas
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark"
+                               asp-controller="Asistencia"
+                               asp-action="Index">
+                                Asistencia
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark"
+                               asp-controller="Reporte"
+                               asp-action="Index">
+                                Reportes
+                            </a>
+                        </li>
+                        @if (User.IsInRole("Administrador") || User.IsInRole("Coordinador"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link"
+                                   asp-controller="Dashboard"
+                                   asp-action="Index">
+                                    Panel principal
+                                </a>
+                            </li>
+                        }
                     </ul>
                 </div>
             </div>

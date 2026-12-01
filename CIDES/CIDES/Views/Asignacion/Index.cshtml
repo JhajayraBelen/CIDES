@@ -1,0 +1,64 @@
+﻿@model IEnumerable<CIDES.Models.AsignacionVoluntario>
+
+@{
+    ViewData["Title"] = "Asignación de voluntarios";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Asignación de voluntarios</h2>
+
+        <a asp-action="Create" class="btn btn-primary">
+            Nueva asignación
+        </a>
+    </div>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Mensaje"]
+        </div>
+    }
+
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>Voluntario</th>
+                <th>Rol</th>
+                <th>Institución</th>
+                <th>Grado y sección</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var a in Model)
+            {
+                <tr>
+                    <td>@a.Voluntario?.Apellidos, @a.Voluntario?.Nombres</td>
+                    <td>@a.Voluntario?.Rol</td>
+                    <td>@a.Institucion?.Nombre</td>
+                    <td>
+                        @if (a.GradoSeccion != null)
+                        {
+                            @($"{a.GradoSeccion.Grado} - {a.GradoSeccion.Seccion}")
+                        }
+                        else
+                        {
+                            <span>No aplica</span>
+                        }
+                    </td>
+                    <td>
+                        <form asp-action="CambiarEstado"
+                              asp-route-id="@a.IdAsignacion"
+                              method="post"
+                              onsubmit="return confirm('¿Desea desactivar esta asignación?');">
+                            <button type="submit" class="btn btn-danger btn-sm">
+                                Desactivar
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

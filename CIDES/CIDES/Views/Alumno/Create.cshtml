@@ -1,0 +1,59 @@
+﻿@model CIDES.ViewModels.AlumnoVM
+
+@{
+    ViewData["Title"] = "Registrar alumno";
+}
+
+<div class="container mt-4">
+    <h2>Registrar alumno</h2>
+
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="ModelOnly"
+             class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="DNI" class="form-label">DNI</label>
+            <input asp-for="DNI" class="form-control" maxlength="8" />
+            <span asp-validation-for="DNI" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Nombres" class="form-label">Nombres</label>
+            <input asp-for="Nombres" class="form-control" />
+            <span asp-validation-for="Nombres" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Apellidos" class="form-label">Apellidos</label>
+            <input asp-for="Apellidos" class="form-control" />
+            <span asp-validation-for="Apellidos" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="IdGradoSeccion" class="form-label">
+                Grado y sección
+            </label>
+
+            <select asp-for="IdGradoSeccion"
+                    asp-items="ViewBag.GradosSecciones"
+                    class="form-select">
+                <option value="">Seleccione grado y sección</option>
+            </select>
+
+            <span asp-validation-for="IdGradoSeccion"
+                  class="text-danger"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Guardar
+        </button>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Cancelar
+        </a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
